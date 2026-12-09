@@ -107,8 +107,13 @@
 
 // ============ 本地判定：分层在浏览器里算，不让 AI 分类 ============
 // 综合分 = (文化课 - 90) * 0.6 + 专业课 * 2.8
+function numOrNaN(v) {
+  if (v === null || v === undefined || v === '') return NaN;
+  return Number(v);
+}
+
 function bandOf(s, composite) {
-  const low = Number(s.最低综合分);
+  const low = numOrNaN(s.最低综合分);
   if (!isFinite(low)) return null;                 // 没有最低综合分的学校不参与分层
   const gap = Math.round((composite - low) * 10) / 10;
   if (gap < 0) return Math.abs(gap) <= 15 ? { band: 'sprint', gap } : null;
@@ -120,37 +125,68 @@ function rankWeight(s) {
   return s.性质 === '公办' ? 0 : s.性质 === '综合高中' ? 1 : 2;
 }
 
-function pickPlans(composite, culture) {
-  const eligible = schoolData.filter(s => {
+function eligibleSchools(culture) {
+  return schoolData.filter(s => {
     const note = s.备注 || '';
     if (note.includes('零基础')) return false;                     // 素描零基础不收
     if (note.includes('仅限女生')) return false;                    // 页面没有性别输入，一律不推
-    const line = Number(s.文化课提档线);
-    if (isFinite(line) && culture < line) return false;             // 文化课不够提档线
+    const line = numOrNaN(s.文化课提档线);
+    if (isFinite(line) && culture < line) return false;             // 文化课没到提档线
+    if (!isFinite(numOrNaN(s.最低综合分))) return false;            // 没有最低综合分，无法分层
     return true;
   });
+}
+
+function pickPlans(composite, culture) {
+  const items = eligibleSchools(culture).map(s => ({ s, gap: Math.round((composite - numOrNaN(s.最低综合分)) * 10) / 10 }));
 
   const buckets = { sprint: [], safe: [], back: [] };
-  eligible.forEach(s => {
-    const b = bandOf(s, composite);
-    if (b) buckets[b.band].push({ s, gap: b.gap });
+  items.forEach(it => {
+    const b = bandOf(it.s, composite);
+    if (b) buckets[b.band].push(it);
   });
 
   const pre = (a, b) => rankWeight(a.s) - rankWeight(b.s);
-  buckets.sprint.sort((a, b) => pre(a, b) || (b.gap - a.gap));  // 差距小的冲在前
+  buckets.sprint.sort((a, b) => pre(a, b) || (b.gap - a.gap));   // 差距小的冲在前
   buckets.safe.sort((a, b) => pre(a, b) || (a.gap - b.gap));
   buckets.back.sort((a, b) => pre(a, b) || (a.gap - b.gap));
 
+  // 分数高过这份名单里所有学校：按学校门槛排，别硬凑出一个空白的“冲刺”
+  if (!buckets.sprint.length && !buckets.safe.length) {
+    const byLevel = items.slice().sort((a, b) => {
+      const la = numOrNaN(a.s.文化课提档线), lb = numOrNaN(b.s.文化课提档线);
+      const da = isFinite(la) ? la : -1, db = isFinite(lb) ? lb : -1;
+      return (db - da) || (b.s.最低综合分 - a.s.最低综合分);
+    });
+    return {
+      mode: 'rank',
+      groups: [
+        { title: '首选', items: byLevel.slice(0, 2), empty: '没有可选学校' },
+        { title: '次选', items: byLevel.slice(2, 4), empty: '可选学校不足两所' },
+        { title: '保底', items: byLevel.slice(4, 5), empty: '可选学校不足五所' }
+      ],
+      total: items.length
+    };
+  }
+
+  // 稳妥段空了但保底还有余量：把最贴近的那所提上来，别让这一段空着
+  if (!buckets.safe.length && buckets.back.length >= 2) {
+    buckets.safe.push(buckets.back.shift());
+  }
+
   return {
-    sprint: buckets.sprint.slice(0, 2),
-    safe: buckets.safe.slice(0, 2),
-    back: buckets.back.slice(0, 1),
-    total: buckets.sprint.length + buckets.safe.length + buckets.back.length
+    mode: 'band',
+    groups: [
+      { title: '冲刺', items: buckets.sprint.slice(0, 2), empty: '没有比你高 15 分以内的学校，这一段空着更稳妥' },
+      { title: '稳妥', items: buckets.safe.slice(0, 2), empty: '没有刚好够线的学校' },
+      { title: '保底', items: buckets.back.slice(0, 1), empty: '没有明显高于你分数的学校，建议再看普通生志愿' }
+    ],
+    total: items.length
   };
 }
 
 function riskOf(s) {
-  const n = Number(s.招生人数);
+  const n = numOrNaN(s.招生人数);
   if (!isFinite(n)) return '';
   if (n <= 5) return ' [不建议作主志愿]';
   if (n <= 10) return ' [竞争激烈]';
@@ -161,19 +197,23 @@ function planLine(item) {
   const s = item.s;
   const sign = item.gap < 0 ? '−' : '+';
   const abs = Math.abs(item.gap).toFixed(1);
-  return `${s.名称}（${s.代号}）| 最低综合分:${s.最低综合分} | 差${sign}${abs} | ${s.性质 || '—'} | 招生${s.招生人数 != null ? s.招生人数 : '未知'}人${riskOf(s)}`;
+  const line = numOrNaN(s.文化课提档线);
+  const lineTxt = isFinite(line) ? `（提档线${line}）` : '';
+  return `${s.名称}（${s.代号}）| 最低综合分:${s.最低综合分}${lineTxt} | 差${sign}${abs} | ${s.性质 || '—'} | 招生${s.招生人数 != null ? s.招生人数 : '未知'}人${riskOf(s)}`;
 }
 
 function planHTML(plans) {
-  const block = (title, arr, empty) => {
-    let h = `<strong>${title}：</strong><br>`;
-    if (!arr.length) return h + `<span style="color:#888;">${empty}</span><br><br>`;
-    arr.forEach((it, i) => { h += `${i + 1}. ${planLine(it)}<br>`; });
-    return h + '<br>';
-  };
-  return block('冲刺', plans.sprint, '没有差距在 15 分以内的学校，这一段空着更稳妥')
-       + block('稳妥', plans.safe, '没有综合分已达标但差距在 10 分以内的学校')
-       + block('保底', plans.back, '没有综合分高出 10 分以上的学校，建议再看普通生志愿');
+  let html = '';
+  plans.groups.forEach(g => {
+    html += `<strong>${g.title}：</strong><br>`;
+    if (!g.items.length) {
+      html += `<span style="color:#888;">${g.empty}</span><br><br>`;
+      return;
+    }
+    g.items.forEach((it, i) => { html += `${i + 1}. ${planLine(it)}<br>`; });
+    html += '<br>';
+  });
+  return html;
 }
 
 async function showAIModal() {
@@ -194,26 +234,38 @@ async function showAIModal() {
   }
 
   const plans = pickPlans(composite, culture);
-  const names = [...plans.sprint, ...plans.safe, ...plans.back].map(it => it.s.名称);
+  const chosen = plans.groups.flatMap(g => g.items.map(it => it.s.名称));
 
-  let html = `<p style="color:#0066ff;">综合分 ${composite.toFixed(1)} 分，按最新招生数据筛出 ${plans.total} 所可选校，取冲2稳2保1：</p>`;
-  html += planHTML(plans);
-  html += `<p style="color:#666; font-size:13.5px; margin-top:14px;">分层只看“综合分 − 最低综合分”：冲刺为负且差距≤15，稳妥为 0 到 9.9，保底为 10 分以上。文化课未达提档线的学校已剔除。</p>`;
+  let head;
+  if (!plans.total) {
+    head = `<p style="color:#c0392b;">综合分 ${composite.toFixed(1)} 分，这份名单里没有一所学校对得上（提档线或综合分都不够）。这份名单只收了 ${schoolData.length} 所学校，实际可选范围可能更大，建议直接看市招办公布的完整计划。</p>`;
+    resultDiv.innerHTML = head;
+    return;
+  }
+  if (plans.mode === 'rank') {
+    head = `<p style="color:#0066ff;">综合分 ${composite.toFixed(1)} 分，已高于这份名单里所有学校的最低综合分。可选的 ${plans.total} 所按学校门槛（提档线）从高到低排：</p>`;
+  } else {
+    head = `<p style="color:#0066ff;">综合分 ${composite.toFixed(1)} 分，按最新招生数据筛出 ${plans.total} 所可选校，取冲2稳2保1：</p>`;
+  }
+
+  let html = head + planHTML(plans);
+  html += plans.mode === 'rank'
+    ? `<p style="color:#666; font-size:13.5px; margin-top:14px;">你的分数已经过了所有学校的最低综合分，所以按学校门槛（提档线）排序：首选是门槛最高、最值得报的，保底是门槛最低、最稳的。文化课未达提档线的学校已剔除。</p>`
+    : `<p style="color:#666; font-size:13.5px; margin-top:14px;">分层只看“综合分 − 最低综合分”：冲刺为负且差距≤15，稳妥为 0 到 9.9，保底为 10 分以上；稳妥段没有刚好够线的学校时，会把最接近的一所提上来，实际差距写在行里。文化课未达提档线的学校已剔除。</p>`;
 
   // AI 只写点评，不改名单
   let note = '';
-  if (names.length) {
+  if (chosen.length) {
     try {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 20000);
+      const lines = plans.groups.map(g => `${g.title}：${g.items.map(planLine).join('；') || '无'}`).join('\n');
       const prompt = `你是沈阳中考志愿填报顾问，说话简洁。考生：2026 年沈阳中考美术生，文化课${culture}分，专业课${art}分，综合分${composite.toFixed(1)}分。
 
 下面三段名单已经按规则分好，禁止改动、增删或重新分类学校：
-冲刺：${plans.sprint.map(planLine).join('；') || '无'}
-稳妥：${plans.safe.map(planLine).join('；') || '无'}
-保底：${plans.back.map(planLine).join('；') || '无'}
+${lines}
 
-请用 2 到 3 句话说明为什么这样排，只讲判断依据（提档线是否达线、招生人数多少、公办与民办的差别、冲刺段的差距大小）。不要重复校名清单，不要用破折号，不要出现“更正”“重新筛选”这类字样。`;
+请用 2 到 3 句话说明为什么这样排，只讲判断依据（提档线是否达线、招生人数多少、公办与民办的差别、分数与最低综合分的距离）。不要重复校名清单，不要用破折号，不要出现“更正”“重新筛选”这类字样。`;
 
       const res = await fetch('https://www.die0.com/ai', {
         method: 'POST',
