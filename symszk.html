@@ -105,120 +105,141 @@
       }
     }
 
+// ============ 本地判定：分层在浏览器里算，不让 AI 分类 ============
+// 综合分 = (文化课 - 90) * 0.6 + 专业课 * 2.8
+function bandOf(s, composite) {
+  const low = Number(s.最低综合分);
+  if (!isFinite(low)) return null;                 // 没有最低综合分的学校不参与分层
+  const gap = Math.round((composite - low) * 10) / 10;
+  if (gap < 0) return Math.abs(gap) <= 15 ? { band: 'sprint', gap } : null;
+  if (gap < 10) return { band: 'safe', gap };
+  return { band: 'back', gap };
+}
+
+function rankWeight(s) {
+  return s.性质 === '公办' ? 0 : s.性质 === '综合高中' ? 1 : 2;
+}
+
+function pickPlans(composite, culture) {
+  const eligible = schoolData.filter(s => {
+    const note = s.备注 || '';
+    if (note.includes('零基础')) return false;                     // 素描零基础不收
+    if (note.includes('仅限女生')) return false;                    // 页面没有性别输入，一律不推
+    const line = Number(s.文化课提档线);
+    if (isFinite(line) && culture < line) return false;             // 文化课不够提档线
+    return true;
+  });
+
+  const buckets = { sprint: [], safe: [], back: [] };
+  eligible.forEach(s => {
+    const b = bandOf(s, composite);
+    if (b) buckets[b.band].push({ s, gap: b.gap });
+  });
+
+  const pre = (a, b) => rankWeight(a.s) - rankWeight(b.s);
+  buckets.sprint.sort((a, b) => pre(a, b) || (b.gap - a.gap));  // 差距小的冲在前
+  buckets.safe.sort((a, b) => pre(a, b) || (a.gap - b.gap));
+  buckets.back.sort((a, b) => pre(a, b) || (a.gap - b.gap));
+
+  return {
+    sprint: buckets.sprint.slice(0, 2),
+    safe: buckets.safe.slice(0, 2),
+    back: buckets.back.slice(0, 1),
+    total: buckets.sprint.length + buckets.safe.length + buckets.back.length
+  };
+}
+
+function riskOf(s) {
+  const n = Number(s.招生人数);
+  if (!isFinite(n)) return '';
+  if (n <= 5) return ' [不建议作主志愿]';
+  if (n <= 10) return ' [竞争激烈]';
+  return '';
+}
+
+function planLine(item) {
+  const s = item.s;
+  const sign = item.gap < 0 ? '−' : '+';
+  const abs = Math.abs(item.gap).toFixed(1);
+  return `${s.名称}（${s.代号}）| 最低综合分:${s.最低综合分} | 差${sign}${abs} | ${s.性质 || '—'} | 招生${s.招生人数 != null ? s.招生人数 : '未知'}人${riskOf(s)}`;
+}
+
+function planHTML(plans) {
+  const block = (title, arr, empty) => {
+    let h = `<strong>${title}：</strong><br>`;
+    if (!arr.length) return h + `<span style="color:#888;">${empty}</span><br><br>`;
+    arr.forEach((it, i) => { h += `${i + 1}. ${planLine(it)}<br>`; });
+    return h + '<br>';
+  };
+  return block('冲刺', plans.sprint, '没有差距在 15 分以内的学校，这一段空着更稳妥')
+       + block('稳妥', plans.safe, '没有综合分已达标但差距在 10 分以内的学校')
+       + block('保底', plans.back, '没有综合分高出 10 分以上的学校，建议再看普通生志愿');
+}
+
 async function showAIModal() {
   const modal = document.getElementById('aiModal');
   const resultDiv = document.getElementById('aiResult');
   modal.style.display = 'flex';
-  resultDiv.innerHTML = '<p style="color:#0066ff; text-align:center;">正在尝试使用AI分析，请稍等...</p>';
+  resultDiv.innerHTML = '<p style="color:#0066ff; text-align:center;">正在计算…</p>';
 
-  const AI_ENDPOINT = 'https://www.die0.com/ai';   // 必须走 www，apex 会 301，POST 被降级成 GET
-  let aiError = '';
+  // 表格还没加载完就点按钮，会把空列表算成“没有学校”
+  if (!schoolData.length) await loadSchools();
 
-  const culture = document.getElementById('cultureScore').value || '未知';
-  const art = document.getElementById('artScore').value || '未知';
-  const composite = parseFloat(document.getElementById('newScore').textContent) || 0;
-
-  // ==================== 优先尝试 AI ====================
-  try {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 30000);
-
-    // 构建严格的 prompt
-    let schoolsText = schoolData.map(s => 
-      `${s.名称}（代号${s.代号}，${s.性质 || '未知性质'}，提档线${s.文化课提档线 || '无'}，最低综合分${s.最低综合分 || '无'}，招生${s.招生人数 || '未知'}人${s.备注 ? '，' + s.备注 : ''}）`
-    ).join('\n');
-
-    const prompt = `你是沈阳中考志愿填报专家，言简意赅。我是2026年沈阳中考美术生，文化课${culture}分，专业课${art}分，综合分${composite}分。
-
-学校列表（仅从此选）：
-${schoolsText}
-
-规则：
-【筛选】排除绘画零基础。文化课须达提档线。若考生为男生，排除含"仅限女生"的学校。公办 > 综合高中 > 民办。
-【分层】冲刺=综合分低于最低综合分且差距≤15分。稳妥=综合分≥最低综合分且达提档线。保底=综合分比最低综合分高10分以上（无数据则参考同类校估算）。重要提示："最低综合分"和"文化课提档线"是两个不同数据，不可混淆。冲刺只能对比最低综合分，不能用提档线替代。
-【数量】绝对禁止输出超过2所冲刺、2所稳妥、1所保底。即使有很多学校符合条件，也必须只挑最优的2/2/1所。
-【风险】招生≤10人标"竞争激烈"。招生≤5人标"不建议作主志愿"。
-【极低分】若无合适学校，诚实告知并建议普通生志愿或复读。
-
-输出格式（不同场地请严格按此，不得增减学校）：
-冲刺：
-1. 校名（代号）| 最低综合分:XX | 差−X | 性质 | 招生X人 [风险]
-2. 校名（代号）| 最低综合分:XX | 差−X | 性质 | 招生X人 [风险]
-
-稳妥：
-1. 校名（代号）| 最低综合分:XX | 差+X | 性质 | 招生X人
-2. 校名（代号）| 最低综合分:XX | 差+X | 性质 | 招生X人
-
-保底：
-1. 校名（代号）| 最低综合分:XX | 差+X | 性质 | 招生X人
-
-声明：AI生成仅供参考，以官方为准`;
-
-    const res = await fetch(AI_ENDPOINT, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ prompt }),
-      signal: controller.signal
-    });
-
-    clearTimeout(timeoutId);
-
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-
-    const raw = await res.text();
-    let data = null;
-    try { data = JSON.parse(raw); } catch (e) { throw new Error('返回的不是 JSON'); }
-
-    if (!data || !data.success || !data.content) {
-      throw new Error((data && data.error) ? data.error : 'AI 未返回内容');
-    }
-
-    resultDiv.innerHTML = data.content
-      .replace(/\*\*/g, '')
-      .replace(/###/g, '')
-      .replace(/##/g, '')
-      .replace(/#/g, '')
-      .replace(/\n/g, '<br>');
+  const culture = parseFloat(document.getElementById('cultureScore').value);
+  const art = parseFloat(document.getElementById('artScore').value);
+  const composite = parseFloat(document.getElementById('newScore').textContent);
+  if (!isFinite(culture) || !isFinite(art) || !isFinite(composite)) {
+    resultDiv.innerHTML = '<p style="color:#c0392b;">请先填写文化课和专业课分数。</p>';
     return;
-  } catch (err) {
-    aiError = err && err.name === 'AbortError' ? '请求超时（30 秒）' : (err && err.message ? err.message : '网络错误');
-    console.warn('AI 分析失败：' + aiError + '，改用站内模板');
   }
 
-  // ==================== 本地智能模板（已优化） ====================
-resultDiv.innerHTML = `<p style="color:#0066ff;">AI 服务暂时不可用（${aiError}），先给你一份站内快速参考：</p>`;
+  const plans = pickPlans(composite, culture);
+  const names = [...plans.sprint, ...plans.safe, ...plans.back].map(it => it.s.名称);
 
-  let advice = `<strong>综合分约${composite}分 志愿参考（冲2稳2保1）：</strong><br><br>`;
+  let html = `<p style="color:#0066ff;">综合分 ${composite.toFixed(1)} 分，按最新招生数据筛出 ${plans.total} 所可选校，取冲2稳2保1：</p>`;
+  html += planHTML(plans);
+  html += `<p style="color:#666; font-size:13.5px; margin-top:14px;">分层只看“综合分 − 最低综合分”：冲刺为负且差距≤15，稳妥为 0 到 9.9，保底为 10 分以上。文化课未达提档线的学校已剔除。</p>`;
 
-if (composite >= 590) {
-    advice += `冲刺（2所）：东北育才悲鸿美术学校、辽宁省实验中学<br>`;
-    advice += `稳妥（2所）：沈阳市第九中学、沈阳市第三十六中学<br>`;
-    advice += `保底（1所）：沈阳市第二十四中学<br>`;
+  // AI 只写点评，不改名单
+  let note = '';
+  if (names.length) {
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 20000);
+      const prompt = `你是沈阳中考志愿填报顾问，说话简洁。考生：2026 年沈阳中考美术生，文化课${culture}分，专业课${art}分，综合分${composite.toFixed(1)}分。
 
-  } else if (composite >= 570) {
-    advice += `冲刺（2所）：东北育才悲鸿美术学校、沈阳市第九中学<br>`;
-    advice += `稳妥（2所）：沈阳市第三十六中学、沈阳市第十五中学<br>`;
-    advice += `保底（1所）：沈阳市第二十四中学<br>`;
+下面三段名单已经按规则分好，禁止改动、增删或重新分类学校：
+冲刺：${plans.sprint.map(planLine).join('；') || '无'}
+稳妥：${plans.safe.map(planLine).join('；') || '无'}
+保底：${plans.back.map(planLine).join('；') || '无'}
 
-  } else if (composite >= 550) {
-    advice += `冲刺（2所）：沈阳市第九中学、沈阳市第三十六中学<br>`;
-    advice += `稳妥（2所）：沈阳市第二十四中学、沈阳市第十五中学<br>`;
-    advice += `保底（1所）：沈阳市第五十三中学<br>`;
+请用 2 到 3 句话说明为什么这样排，只讲判断依据（提档线是否达线、招生人数多少、公办与民办的差别、冲刺段的差距大小）。不要重复校名清单，不要用破折号，不要出现“更正”“重新筛选”这类字样。`;
 
-  } else if (composite >= 530) {
-    advice += `冲刺（2所）：沈阳市第二十四中学、沈阳市第七十六中学<br>`;
-    advice += `稳妥（2所）：沈阳市浑南区广全实验学校、沈阳市第五十三中学<br>`;
-    advice += `保底（1所）：沈阳实验中学<br>`;
-
-  } else {
-    advice += `冲刺（2所）：沈阳市第二十四中学、沈阳市第九中学<br>`;
-    advice += `稳妥（2所）：沈阳市第七十六中学、沈阳市第五十三中学<br>`;
-    advice += `保底（1所）：沈阳实验中学 / 沈阳市绿岛学校<br>`;
+      const res = await fetch('https://www.die0.com/ai', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt }),
+        signal: controller.signal
+      });
+      clearTimeout(timeoutId);
+      if (res.ok) {
+        const data = await res.json();
+        if (data && data.success && data.content) {
+          note = data.content
+            .replace(/\*\*/g, '')
+            .replace(/#{1,3}/g, '')
+            .replace(/\n+/g, '<br>')
+            .trim();
+        }
+      }
+    } catch (err) {
+      console.warn('AI 点评未取到：' + (err && err.name === 'AbortError' ? '超时' : err));
+    }
   }
 
-  advice += `<br><span style="color:#666; font-size:14px;">声明：本分析由AI生成（或站内算法快速生成），仅供参考，考生和家长需结合最新招生政策和实际情况填报。</span>`;
-
-  resultDiv.innerHTML += advice;
+  if (note) html += `<div style="margin-top:14px; padding:12px 14px; background:#f2f7ff; border-left:3px solid #0066ff; border-radius:4px;">${note}</div>`;
+  html += '<p style="color:#666; font-size:13.5px; margin-top:12px;">声明：分层由页面按招生数据计算，AI 仅作点评，仅供参考，以官方为准。</p>';
+  resultDiv.innerHTML = html;
 }
 
 function closeAIModal() {
