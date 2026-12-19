@@ -110,8 +110,8 @@ if (STILL) { const a = document.getElementById('tsTop'), b = document.getElement
 
 // ------------------------------------------------------------ renderer / scene / camera
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-// 手机档：渲染缓冲按 1.5× CSS 像素渲染（原为 1×，iPhone 3x 屏上缓冲只有物理像素的 1/9）；桌面仍为 1×
-let renderDpr = LOW_SPEC ? Math.max(1, Math.min(window.devicePixelRatio || 1, 1.5)) : 1;
+// 手机档：渲染缓冲按最高 2× CSS 像素渲染（原为 1×；iPhone 上 1.5× 已验证流畅，现提高到 2×）；桌面仍为 1×
+let renderDpr = LOW_SPEC ? Math.max(1, Math.min(window.devicePixelRatio || 1, 2)) : 1;
 renderer.setPixelRatio(renderDpr);
 renderer.setSize(innerWidth, innerHeight);
 window.__q = { low: LOW_SPEC, touch: TOUCH, dpr: renderDpr, step: 0, fps: 0, viewFit: 1 };
@@ -3330,7 +3330,7 @@ if (!UI_HIDDEN) bindUI();
 // ------------------------------------------------------------ 平面镜像反射（水面倒影：岛 / 灯塔 / 云 / 灯光）
 const reflCam = camera.clone();
 const _canFloatRT = renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float');
-const reflRT = new THREE.WebGLRenderTarget(STILL ? 1024 : (LOW_SPEC ? 384 : 512), STILL ? 640 : (LOW_SPEC ? 240 : 320), {
+const reflRT = new THREE.WebGLRenderTarget(STILL ? 1024 : 512, STILL ? 640 : 320, {
   minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter,
   type: _canFloatRT ? THREE.HalfFloatType : THREE.UnsignedByteType,
   depthBuffer: true, stencilBuffer: false,
@@ -3493,7 +3493,7 @@ function frame() {
         const avg = qSum / qN;
         window.__q.fps = Math.round(1 / Math.max(1e-3, avg));
         if (avg > 0.036 && qSlow > qN * 0.55) {
-          applyRenderDpr(renderDpr > 1.25 ? 1.25 : 1.0);
+          applyRenderDpr(Math.max(1.0, Math.round((renderDpr - 0.25) * 100) / 100));
           window.__q.step++;
         }
         qN = 0; qSum = 0; qSlow = 0;
