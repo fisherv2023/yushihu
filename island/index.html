@@ -110,8 +110,8 @@ if (STILL) { const a = document.getElementById('tsTop'), b = document.getElement
 
 // ------------------------------------------------------------ renderer / scene / camera
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-// 手机档：渲染缓冲按最高 2× CSS 像素渲染（原为 1×；iPhone 上 1.5× 已验证流畅，现提高到 2×）；桌面仍为 1×
-let renderDpr = LOW_SPEC ? Math.max(1, Math.min(window.devicePixelRatio || 1, 2)) : 1;
+// 手机档：渲染缓冲按最高 3× CSS 像素渲染（=iPhone 原生物理像素；原 1×，现按用户实测要求开满）；桌面仍为 1×
+let renderDpr = LOW_SPEC ? Math.max(1, Math.min(window.devicePixelRatio || 1, 3)) : 1;
 renderer.setPixelRatio(renderDpr);
 renderer.setSize(innerWidth, innerHeight);
 window.__q = { low: LOW_SPEC, touch: TOUCH, dpr: renderDpr, step: 0, fps: 0, viewFit: 1 };
@@ -3489,11 +3489,13 @@ function frame() {
   if (LOW_SPEC && !STILL && renderDpr > 1.0 && elapsed > 2.2 && document.visibilityState === 'visible') {
     if (dt > 0 && dt < 0.25) {
       qN++; qSum += dt; if (dt > 0.032) qSlow++;
-      if (qN >= 48) {
+      if (qN >= 36) {
         const avg = qSum / qN;
         window.__q.fps = Math.round(1 / Math.max(1e-3, avg));
         if (avg > 0.036 && qSlow > qN * 0.55) {
-          applyRenderDpr(Math.max(1.0, Math.round((renderDpr - 0.25) * 100) / 100));
+          // 3× 起步时若非常慢（<~17fps）先降 0.5，否则降 0.25（2× 及以下固定降 0.25）
+          const step = (renderDpr > 2.0 && avg > 0.060) ? 0.5 : 0.25;
+          applyRenderDpr(Math.max(1.0, Math.round((renderDpr - step) * 100) / 100));
           window.__q.step++;
         }
         qN = 0; qSum = 0; qSlow = 0;
