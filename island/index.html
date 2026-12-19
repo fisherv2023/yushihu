@@ -34,7 +34,7 @@
   #boot.hide{opacity:0;pointer-events:none}
   #boot .bt{font:300 26px/1.2 Georgia,"Times New Roman",serif;letter-spacing:.16em;color:#f0e6cf}
   #boot .bs{font-size:12px;letter-spacing:.14em;opacity:.55;text-transform:uppercase}
-  #rotHint{position:fixed;left:0;right:0;top:12px;z-index:6;text-align:center;pointer-events:none;
+  #rotHint{position:fixed;left:0;right:0;top:12px;z-index:6;text-align:center;pointer-events:none;transition:opacity .7s ease;
            color:rgba(233,227,211,.78);font:12px/1.4 -apple-system,"Helvetica Neue",sans-serif;letter-spacing:.08em;display:none}
   @media (orientation: portrait) and (max-width: 760px) { #rotHint{display:block} }
   @media (max-width: 760px) {
@@ -43,13 +43,16 @@
     #ui input[type=range]{width:min(44vw,170px)}
     #ui #phase{min-width:58px}
     #ui button{padding:2px 8px}
+    /* 手机：去掉顶/底 19% 的移轴模糊带（省 GPU 也更清晰）；暗角减轻 */
+    .ts{display:none}
+    #vig{background:radial-gradient(125% 95% at 50% 46%, rgba(0,0,0,0) 52%, rgba(0,0,0,.30) 100%)}
   }
 </style>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
 </head>
 <body>
 <div id="boot"><div class="bt">Lighthouse Island</div><div class="bs" id="bootMsg">Loading…</div></div>
-<div id="rotHint">↻ Rotate for a wider view</div>
+<div id="rotHint">Drag to rotate · Pinch to zoom</div>
 <div id="vig"></div>
 <div id="flash"></div>
 <div id="tsTop" class="ts"></div>
@@ -84,6 +87,7 @@ import * as THREE from 'three';
 const errBox = document.getElementById('err');
 // 触屏小屏设备（iPhone 等）：降低网格/阴影/反射开销
 const LOW_SPEC = (navigator.maxTouchPoints || 0) > 1 && Math.min(innerWidth, innerHeight) < 700;
+const TOUCH = (navigator.maxTouchPoints || 0) > 1 || !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
 const bootEl = document.getElementById('boot'), bootMsgEl = document.getElementById('bootMsg');
 let bootHidden = false;
 const bootStep = (s) => { if (bootMsgEl) bootMsgEl.textContent = s; (window.__steps = window.__steps || []).push([s, Math.round(performance.now())]); };
@@ -105,9 +109,18 @@ const UI_HIDDEN = STILL || Q.get('hud') === '0';
 if (STILL) { const a = document.getElementById('tsTop'), b = document.getElementById('tsBot'); if (Q.get('ts') === '0') { if (a) a.style.display = 'none'; if (b) b.style.display = 'none'; } }
 
 // ------------------------------------------------------------ renderer / scene / camera
-const renderer = new THREE.WebGLRenderer({ antialias: !LOW_SPEC, powerPreference: 'high-performance' });
-renderer.setPixelRatio(1);
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+// 手机档：渲染缓冲按 1.5× CSS 像素渲染（原为 1×，iPhone 3x 屏上缓冲只有物理像素的 1/9）；桌面仍为 1×
+let renderDpr = LOW_SPEC ? Math.max(1, Math.min(window.devicePixelRatio || 1, 1.5)) : 1;
+renderer.setPixelRatio(renderDpr);
 renderer.setSize(innerWidth, innerHeight);
+window.__q = { low: LOW_SPEC, touch: TOUCH, dpr: renderDpr, step: 0, fps: 0, viewFit: 1 };
+function applyRenderDpr(v) {
+  renderDpr = v;
+  renderer.setPixelRatio(v);
+  renderer.setSize(innerWidth, innerHeight);
+  if (window.__q) window.__q.dpr = v;
+}
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.12;
@@ -126,7 +139,12 @@ const cam = { az: CAM_AZ, el: CAM_EL, dist: CAM_DIST, taz: CAM_AZ, tel: CAM_EL, 
 let viewFit = 1;
 function updateViewFit() {
   const a = innerWidth / Math.max(1, innerHeight);
-  viewFit = clamp(1.36 / Math.max(a, 0.2), 1, 3.6);
+  viewFit = clamp(1.22 / Math.max(a, 0.2), 1, 3.6);
+  if (window.__q) window.__q.viewFit = viewFit;
+  // 触摸屏允许捏合到更近（世界距离 22）；桌面滚轮仍保持原 32–50
+  const lo = TOUCH ? 22 / viewFit : 32;
+  cam.tdist = Math.min(50, Math.max(lo, cam.tdist));
+  cam.dist = Math.min(50, Math.max(lo, cam.dist));
 }
 function placeCamera() {
   const d = cam.dist * viewFit;
@@ -135,6 +153,7 @@ function placeCamera() {
 }
 updateViewFit();
 placeCamera();
+window.__cam = cam; window.__camera = camera; window.__scene = scene;
 
 // ------------------------------------------------------------ helpers
 function clamp(x, a, b) { return Math.min(b, Math.max(a, x)); }
@@ -2073,7 +2092,10 @@ function applyTime(t) {
 
   // --- 雾 / 薄雾 / 云影 / 雨
   if (scene.fog) {
-    scene.fog.near = wx.fogNear; scene.fog.far = wx.fogFar;
+    // 雾距随「相机到主体距离 / 桌面基准距离」缩放：手机竖屏 viewFit>1 时不再被满雾吞没；
+    // 桌面默认 viewFit=1、cam.dist=41 → k=1，与原来完全一致。
+    const fogK = Math.max(1, viewFit * (cam.dist / CAM_DIST));
+    scene.fog.near = wx.fogNear * fogK; scene.fog.far = wx.fogFar * fogK;
     _fogC.setRGB(0.62, 0.68, 0.74).lerp(_fogD.setRGB(0.028, 0.042, 0.070), 1 - dayF);
     if (duskF > 0.01) _fogC.lerp(_fogE.setRGB(0.86, 0.52, 0.36), duskF * 0.45);
     if (wx.over > 0.3) _fogC.lerp(_fogG.setRGB(0.40, 0.44, 0.50).multiplyScalar(0.30 + 0.70 * dayF), wx.over * 0.65);
@@ -3207,19 +3229,72 @@ if (!UI_HIDDEN) bindUI();
 {
   const el = renderer.domElement;
   el.style.touchAction = 'none';
+  const hintEl = document.getElementById('rotHint');
+  const fadeHint = () => { if (hintEl) hintEl.style.opacity = '0'; };
+  const armHintFade = () => {       // 首帧出现后再计时 9 s 淡出（慢机上加载期间不会提前消失）
+    if (window.__bootMs) setTimeout(fadeHint, 9000);
+    else setTimeout(armHintFade, 300);
+  };
+  armHintFade();
+  const pointers = new Map();        // pointerId -> {x, y}
+  let pinch = null;                  // { d0, t0 }
+  let lastTap = null;                // 触屏双击复位
+  const zoomLo = () => (TOUCH ? 22 / viewFit : 32);
+  const spreadOf = () => {
+    const p = [...pointers.values()];
+    return Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) || 1;
+  };
+
   el.addEventListener('pointerdown', (e) => {
-    drag = { x: e.clientX, y: e.clientY, az: cam.taz, el: cam.tel, moved: false };
-    el.setPointerCapture && el.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    try { el.setPointerCapture && el.setPointerCapture(e.pointerId); } catch (err) {}
+    fadeHint();
+    if (pointers.size === 1) {
+      drag = { x: e.clientX, y: e.clientY, az: cam.taz, el: cam.tel, moved: false };
+      pinch = null;
+    } else if (pointers.size === 2) {
+      pinch = { d0: spreadOf(), t0: cam.tdist };
+      if (drag) drag.moved = true;     // 捏合不算点击
+      drag = null;
+    } else if (drag) {
+      drag.moved = true;
+    }
   });
   el.addEventListener('pointermove', (e) => {
+    if (!pointers.has(e.pointerId)) return;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size >= 2 && pinch) {
+      cam.tdist = clamp(pinch.t0 * (pinch.d0 / spreadOf()), zoomLo(), 50);
+      return;
+    }
     if (!drag) return;
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
     if (Math.abs(dx) + Math.abs(dy) > 5) drag.moved = true;
     cam.taz = clamp(drag.az - dx * 0.0042, CAM_AZ - 0.46, CAM_AZ + 0.46);
     cam.tel = clamp(drag.el + dy * 0.0030, 0.58, 0.90);
   });
-  const endDrag = (e) => {
-    if (drag && !drag.moved && e && e.clientX !== undefined) {
+  const endPointer = (e, cancelled) => {
+    if (!pointers.delete(e.pointerId)) return;
+    if (pointers.size === 1) {
+      // 捏合结束后还剩一指：无缝继续拖拽，但不再触发点击互动
+      pinch = null;
+      const p = pointers.values().next().value;
+      drag = { x: p.x, y: p.y, az: cam.taz, el: cam.tel, moved: true };
+      return;
+    }
+    if (pointers.size > 0) return;
+    pinch = null;
+    if (!cancelled && drag && !drag.moved && e && e.clientX !== undefined) {
+      // 触屏双击（320 ms 内同一点附近两下）= 复位视角
+      if (TOUCH) {
+        const nowMs = performance.now();
+        if (lastTap && nowMs - lastTap.t < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 26) {
+          cam.taz = CAM_AZ; cam.tel = CAM_EL; cam.tdist = CAM_DIST;
+          lastTap = null; drag = null;
+          return;
+        }
+        lastTap = { t: nowMs, x: e.clientX, y: e.clientY };
+      }
       ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
       raycaster.setFromCamera(ndc, camera);
       // 先看是否点到停栖的海鸥：点中则起飞
@@ -3243,9 +3318,9 @@ if (!UI_HIDDEN) bindUI();
     }
     drag = null;
   };
-  el.addEventListener('pointerup', endDrag);
-  el.addEventListener('pointercancel', () => { drag = null; });
-  el.addEventListener('wheel', (e) => { cam.tdist = clamp(cam.tdist + e.deltaY * 0.012, 32, 50); e.preventDefault(); }, { passive: false });
+  el.addEventListener('pointerup', (e) => endPointer(e, false));
+  el.addEventListener('pointercancel', (e) => endPointer(e, true));
+  el.addEventListener('wheel', (e) => { cam.tdist = clamp(cam.tdist + e.deltaY * 0.012, zoomLo(), 50); e.preventDefault(); }, { passive: false });
   el.addEventListener('dblclick', () => { cam.taz = CAM_AZ; cam.tel = CAM_EL; cam.tdist = CAM_DIST; });
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Space') { e.preventDefault(); togglePause(); }
@@ -3316,6 +3391,7 @@ waterUniforms.uReflMix.value = 0.92;
 // ------------------------------------------------------------ loop
 const clockStart = performance.now();
 let lastNow = clockStart;
+let qN = 0, qSum = 0, qSlow = 0;   // 低配档自适应分辨率取样
 
 function frame() {
   const now = performance.now();
@@ -3409,6 +3485,22 @@ function frame() {
     placeCamera();
   }
 
+  // 低配档自适应分辨率：启动 2.2 s 后统计帧间隔，持续低于 ~28 fps 就逐级降 pixelRatio（只降不升）
+  if (LOW_SPEC && !STILL && renderDpr > 1.0 && elapsed > 2.2 && document.visibilityState === 'visible') {
+    if (dt > 0 && dt < 0.25) {
+      qN++; qSum += dt; if (dt > 0.032) qSlow++;
+      if (qN >= 48) {
+        const avg = qSum / qN;
+        window.__q.fps = Math.round(1 / Math.max(1e-3, avg));
+        if (avg > 0.036 && qSlow > qN * 0.55) {
+          applyRenderDpr(renderDpr > 1.25 ? 1.25 : 1.0);
+          window.__q.step++;
+        }
+        qN = 0; qSum = 0; qSlow = 0;
+      }
+    }
+  }
+
   renderer.shadowMap.needsUpdate = true;
   renderReflection();
   renderer.render(scene, camera);
@@ -3428,6 +3520,7 @@ if (STILL) { document.title = 'ready'; }
 window.addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   updateViewFit();
+  renderer.setPixelRatio(renderDpr);
   renderer.setSize(innerWidth, innerHeight);
   if (STILL) { placeCamera(); renderer.shadowMap.needsUpdate = true; renderReflection(); renderer.render(scene, camera); }
 });
