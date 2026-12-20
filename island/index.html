@@ -47,13 +47,35 @@
     .ts{display:none}
     #vig{background:radial-gradient(125% 95% at 50% 46%, rgba(0,0,0,0) 52%, rgba(0,0,0,.30) 100%)}
   }
+  /* ---- 画面滤镜预设：?grade=a|b|c（只作用于 canvas 与叠加层，UI 不变） ---- */
+  #grade{position:fixed;inset:0;pointer-events:none;z-index:1;opacity:0}
+  #grain{position:fixed;inset:0;pointer-events:none;z-index:2;opacity:0;
+         background-image:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABgBAMAAAAQtmoLAAAAGFBMVEXKysqoqKiWlpaGhoZ4eHhpaWlWVlYzMzMonOhLAAAN+ElEQVR42hWXN6KjQBBEB6sUT4onxSvFk+JJGWwK+oCuv9oDdDDT1a+qQJwuDKueynfVdKWU+1btq9m0rlw7ZfSt9+vrD/0akHVQ5WBuMQKHptgdC4krJcmJVp1EZdAuql+zWvtom95CRN21KIp2woYcydnA+Ro7QgbUyB2ZQlI4dPH71CMrAtVzLmmDyXl103Zw89s1fQYOPD6toCaVvSSIy4udruyGmAoanwa43R7ZEWR+4kVRo6BNklzWgPEH93GYVCRGhCiSQ9yq2FlmGTda30OtFahQ0Jf5DK6M3FtiLiDNmayY/96pkqfs3i+NjrPiLEm0ZghW8psdMZ/kK7yKkdJuDxJ8+TR/x9pccv3qSPOrcWL7yaea0S49mggP5dND5JSL2CfU6pQNuFedVoRgE8lfvbtVZracbpWNvcuSy5ADT6V97UaaNhrMIXunB1S+qIgwwgTPJupJM8W18iUHO14xk9tbkRlrZlPrsZjan8gqOA+EUNtsJezYLDZUmFH1WFWvOsPOs8G+NFQuWnTIhhd8//TtRRkA6vlbN30mbH43Dc2kadEu2qug/jST8XX/shcV7BTdCw/oA3xsQKp/t0TdLiVlGavbgEMLNbb2hMXUKKZJlx+hJpbnjjsO+RqEHPCiItet7fsZPquEuCB2h4EZRYRUXHHvVL9iw5oT2M/Y+r76Zv+APIZRTyNDN2mezR/2/a6oXX7Tuj0odhvjgMFzSUnOfqNP/qkH8Bb6kjG7adul4I+lePq+jEM6QRKxZ23xUk2ZswTFuTX0usGiCnx6EiWpFOsUqyapZzel61ycpplvbN6htmH7sXjFCC97Mozl2kFV7qjAqvwubH3W+67Zi0tVfRnV4Nkv13QuBhA3z9Ah2z5hivmgpBr4oeB2EisyVHh3widgJxEVV3GPb0nbmjBAgkf4cyQIXY4G/pqiwhIQYuK4z0dbQfjtG8KNSM/8qu/+YeLGSTNUetFAmI3OATmIFEMeAdLN8YEzXu4ZriHrLZWpW7wZTp4ZYsLrVA3ZiRZLCBB+STknVDNszQR1jpuHzsTJOAL7FEWGsPt2UglC9Lr+7haupAEftUoUMcItTVtkQ1Zfy9IRmI9CyPBrFIGpee+/1VynHNbmLNOg5UXtVFfyWXp49Ax8uA93y3grvHh5cbYjPUtWyObwXhVfuR4XBLkM1gl5Pi45Gt8/Oxv/nJprlwTUtttTiv/xx0NamlyoO30JIVgbqqRhHNMR+VKwHuZGBwpXidhOyD+JmAgsImV9EfNEsaE/+YAhxBemjgd74Ut6vKn1rdSs1FS1iyM43aTkt3MwQ3pRYmzAw72B+ZrlNjvdJhWDcKl2PVqdingRfl/y3aj2CJxWRQDxMlt025w38HGkxn3fxuxcEEhq3JkibW/QyYKLyGUtDF58eVTfGAIjpfLfBLDkVPsovL1b2GqTKPN+YY7ZjrFpdaKc59XveDJ6Imf10xWtGANZ0Ma+Z9CqS3htixXfuO41HwJzvt2/gPNVpuWVwg24zhgR9GTASdiR8x4tSn9Hf9T6SKP+SgBGKdk4eFa6NOhI0xLVQl4S4piBIBnWXZiOqfG+Ye2IXr6NmPC18vzqNyv8Wxx+8amP6B2+whjN0YM/v1/qRFbz2v/KZvJTgAE1HMbBQmKz8ZmuPenfCqK+0RydcL0CWBQJCyvqzjKvPs8ua1gan5NJvY43htjXVROGGYpGa8vrYgJtwOSZ/+KjQPvb1FD3vkdaWVTc3itL01VGjYKjz7S8yI51YX+3pQB20bons7zNMDy+sbLYOfDZfEvibz2ZSP4OT+c0InTmv+E0iWYHUGRVY63Hjul3GpU56Qs5zU+pT0QLh4CesL/4A+0/ZBoTdHp2IFhw8xjiJ6D1LI4IWauUiZM+exzcwbF0nnFEzPvnmVtAVAa17EBmrh6GJh2QxU7/BiNnDzIDU5gbVbpKkgyUTbb1snBOaz55XQNpkewbJwsVKyKaUw9DpT7kn7La2MDlomv9VzjzuxOeVqatyWawWz1ILdvcVFy1LIJ3fZySkRd2/65rSVKx6Ro8Lvzfljy1X+AXFGS6n78nVgxOvgKbfY2mgZRQu+5zV0p2kIfip2R822K3pvHQAVWf8Z4u9qq+dQ63ORiAVNRaUeBMm7e7zUdtbBf+9PfyeUdneJDNUsy5PfvzJ4owdEtzG+mBmH39dTonVZClsOhWgHJ5znruHP8DZ0RMYq9sooa0uX0h284OHWFrh57viq1ODA+bJDveP7xHhtgBNncpNvSAVlWz6mxh3vBqn5u0ZDq90nbRjdrb1+6U9xCUqNuSoKGX3Gfmrhog2X4SnO6QgAGs78o+NSla+Pp0n4xC6kgzqPoUMPDlxKiuJUhaYhH0/mKIOjGg62jaTuKr2SyWPDm2z3J2FQGwTwOuwPJf02CP8gVwn38f7vW62n2KpoYd7PYrFUPo8apJf0dH7hQFVPL517TOPk09lYqQn+5CFrdjcUh2PiAxw6A6lpFSUYUtXg/SgKIRvqo7KNJ+TBGROSOTflahIngFYgEG74PoatLEx5CatZ+lrUDzYyEvmKw7yMn8HE2W4llvsYg3F4fjyzEf6AK+GcDMPwS1OjOI7pYnaW5RlY04NgGOltu2wo6nDJeej0qBcOGyFxJDEu/yI1bAI6+TWgc6Uwf7xDsMPV1ORDaqQDNx0faZZzt71cGG+YG2D8gGNMMX9ZNnhGWCCFQG3ZEjBZyXZ9hFS7e8A2uJhj+7HjPrJ8CEA7sfm3M0iNPolMarCcDUsQkcO6yT9DUpN6U6gGUlZvhhLHPxQ3AyrgqXXlsOqdpijl7Giqu3yfpAlugbKe+6pf1T+qf93JDIUhLkuoGdvc6zaieXJBeQOXLrfUCFem9zC1bUY9/ylzQqG7Sx8P5BQNw/GtNKtSwvF+a+2yC/IZrdiOfEczVmbjxw6Fkjy8eQ+X6ygHf8kKQM0sZWcR/cNILVsFm4htvPmNU/8UJayVlmWsn+YrPSGiDyMv5x+7yZ1hCZ6QvqOB52uIHI3YemN5Wbhn6lCE4vSD2oTAE4bUxJY5RMWMIlyGpzOMDMm46kZyNXnhk2YgroYFdm8tNpDHuA823PW6Ul7rkLaZ0uM2LSL08oRat+VzzvTcO2Dazn7bZ1VQS3gFE22T8KarHSg1aUfMx/75xY7msI9AEJlMBndARR9om1houOMlAJMznp8SVzB08X/TKRvEYInnhIs5Rx8CFiZuUqaq2rs1VHPQCLuh8G0/1KQ+MYudG3+MVYrJhb5fhwnrcE0p34Sfj+dFdWMQUFaCcKuWIh2fjEEt2p5bV6j8YMWhK1jT/pkFil9b9KwB+HfoN3CzSzPNHzU7FIT2hDyj8Jr+KO0B4sAkR0pn0h+jwLx8YJLxSl/ABZ1JxiX4jtr52matJ+/uy+opi0h9l60XiDIv2rXa3MXk9p5FoIerUthTBUTkWpgtk8w6sGcHbGX6+QFjsyh0yNjBpPOL/XFXGLAEDr09laXVluHmVpv8yGulcauPrjKzAUpGoHM37X1Ke6+F/gDEGgeMYKEaU3Pda/aRKWZvl39PeN5fpo4CpTNeRaHoSv0DjnxgvouyKf2e4lNqHGQjBW1MMU2nEn3PoQIctBK9NyB/8Qy10Yj8T+Ipy8qln4ct9J/XUym6vk3Kc/SE8Hf6t84/Vmcfxua1VBqCzbGYDbQnZMSz9YTrJwxS5MK4RkadNXxUVPuPfX1IJKa7g+OIexgCqI0UIyrJr6ym31tz4JrlhuErlRVWE5y0vapWxbgr0QWRKPsKt9oGyX3zqMoKzqilgLP72CgghWy5oHPOj55Jdk5Wpxn2j8U+2Je8BmoBcKy1qPNIkxfd4Q4oR65CbMHwJV6LXJS1KDoXYJ9CV7bQA0Xf0xbqFnUWG/BAhwhf66XIgI6RYomWIc3QO/3frHlsYPVEENRA79BQPZbG3seeaIZ6WFdIeeFVSBInfGAClD6G2cbCRyN9nP48o8yuW0DOM/b/hrs3HNIftDYLnlxjuKhdmDS9STXBtfP8vyCAi2V/JOEailN0WYubjJY6AxSCVsn6ihDQSgyjnB0lnSnp+WPp9+/qA4ve7QnTn1DJe9q8XpyZcHhK1ZwFOG0sJcTmmpOc2vqVBTwNjcLFU3POU8w2YsauN68h0S426cm8ciiPOGzzJnexDTL8r4Rbi8nOy8xyJNpdJI5i06WwrBGZhIKEJ4UfLrQF3fU5jxTydX2enA2xe6vlC8LZ+zpbN5IcS6pRcQffB08yMSBVxCob9ZrQlRM4S/6MAiVpa34hOPre02elHhR1iVAsj9582E06XHQDteHJNGmaIiHjA7H5E8mu4a4YehNYjcK7vWSzCVasah9j0Cavq8/MSW6brH3hHI8DTSWtxUGIUKNNkPAjX3I+EXJwp3w/iLuJKlsosPXdRET587eMDqDN3fF8Ha07sA79jD82F/pTWlm1lzHn/Buwky3GVCSZVTDZAP7719ZpM5sZ/cmBfI3BrR6uGIRfrje1rlaNT+YmsCj9GcfRfMxIS0nqyFIzv+KDwrhYIEhC2tQen9ig/xDQBCEIWT07+PniYTlO5w5G8wwQUtThVbUtTr7+8ORjO4mBvmO/yLILiSX1tioRz24I388XpqTPXA8uWhOfPuKjQkIP1SSD8tkqEbOWkqOePEB3JhE8B549CIszH/KvBB1BOrCXjRvLIZnl892PI++CbCznNFVZ2I0b0BtIWPC+UqLxLhubGVTLcHRGqkRX2GZiiSJczrvfZntFf1KIf+P4wqIplhSCQXAAAAAElFTkSuQmCC");background-size:160px 160px;mix-blend-mode:overlay}
+  body.grade-a canvas{filter:contrast(1.05) saturate(1.10) brightness(1.02)}
+  body.grade-a #vig{background:radial-gradient(125% 95% at 50% 46%, rgba(0,0,0,0) 55%, rgba(0,0,0,.28) 100%)}
+  body.grade-b canvas{filter:contrast(1.04) saturate(1.06) brightness(1.01)}
+  body.grade-b #vig{background:radial-gradient(122% 92% at 50% 45%, rgba(0,0,0,0) 48%, rgba(5,12,24,.38) 100%)}
+  body.grade-b #grade{opacity:1;mix-blend-mode:soft-light;
+    background:linear-gradient(180deg, rgba(255,190,125,.18) 0%, rgba(255,180,120,.03) 42%, rgba(30,80,140,.12) 60%, rgba(10,40,90,.30) 100%)}
+  body.grade-b #grain{opacity:.055}
+  body.grade-c canvas{filter:contrast(1.04) saturate(.92) brightness(.995) sepia(.06)}
+  body.grade-c #vig{background:radial-gradient(120% 92% at 50% 46%, rgba(0,0,0,0) 50%, rgba(28,20,12,.36) 100%)}
+  body.grade-c #grade{opacity:1;mix-blend-mode:soft-light;
+    background:linear-gradient(180deg, rgba(255,200,140,.16) 0%, rgba(255,190,130,.05) 55%, rgba(110,75,45,.16) 100%)}
+  body.grade-c #grain{opacity:.085}
+  @media (max-width: 760px) {
+    body.grade-b #vig{background:radial-gradient(125% 95% at 50% 46%, rgba(0,0,0,0) 48%, rgba(5,12,24,.34) 100%)}
+    body.grade-c #vig{background:radial-gradient(125% 95% at 50% 46%, rgba(0,0,0,0) 48%, rgba(28,20,12,.32) 100%)}
+  }
 </style>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
 </head>
-<body>
+<body class="grade-b">
 <div id="boot"><div class="bt">Lighthouse Island</div><div class="bs" id="bootMsg">Loading…</div></div>
 <div id="rotHint">Drag to rotate · Pinch to zoom</div>
 <div id="vig"></div>
+<div id="grade"></div>
+<div id="grain"></div>
 <div id="flash"></div>
 <div id="tsTop" class="ts"></div>
 <div id="tsBot" class="ts"></div>
@@ -98,8 +120,12 @@ window.addEventListener('unhandledrejection', (e) => { errBox.textContent += 'RE
 
 // ------------------------------------------------------------ params
 const Q = new URLSearchParams(location.search);
+const GRADE = (Q.get('grade') || 'b').toLowerCase();   // 默认 B（电影冷调）；?grade=none 关闭
+document.body.classList.remove('grade-a', 'grade-b', 'grade-c');
+if (GRADE === 'a' || GRADE === 'b' || GRADE === 'c') document.body.classList.add('grade-' + GRADE);
 const STILL = Q.get('still') === '1';
 const T_FIX = Q.has('t') ? parseFloat(Q.get('t')) : null;
+const A_FIX = Q.has('anim') ? parseFloat(Q.get('anim')) : null;   // 截帧验收：固定动画时间
 const HIDE_HUD = STILL || Q.get('hud') === '0';
 const CYCLE_SECONDS = 180;             // 3 分钟一昼夜
 const HALF = 7.8;                      // 水体方块半边长（水面积缩小）
@@ -153,6 +179,12 @@ function placeCamera() {
 }
 updateViewFit();
 placeCamera();
+if (STILL) {   // 截帧验收：可选固定机位（az/el/dist），不影响正常页面
+  if (Q.has('az')) cam.az = cam.taz = parseFloat(Q.get('az'));
+  if (Q.has('el')) cam.el = cam.tel = parseFloat(Q.get('el'));
+  if (Q.has('dist')) { const dd = parseFloat(Q.get('dist')); if (isFinite(dd)) cam.dist = cam.tdist = dd; }
+  placeCamera();
+}
 window.__cam = cam; window.__camera = camera; window.__scene = scene;
 
 // ------------------------------------------------------------ helpers
@@ -347,7 +379,7 @@ const waterUniforms = {
   uLightCol: { value: new THREE.Vector3(1, 0.97, 0.9) },
   uLamp: { value: 0 }, uLampPos: { value: new THREE.Vector3(LX, 0, LZ) },
   uBeamSpot: { value: new THREE.Vector2(3.5, 3.5) }, uBeamOn: { value: 0 },
-  uOver: { value: 0 }, uCover: { value: 0.12 },
+  uOver: { value: 0 }, uCover: { value: 0.12 }, uRain: { value: 0 },
   uWaveScale: { value: 1 }, uRough: { value: 0.4 },
   uCS: { value: 0.55 }, uCST: { value: 0 },
   uRefl: { value: null }, uReflMat: { value: new THREE.Matrix4() }, uReflMix: { value: 0 },
@@ -385,7 +417,7 @@ const waterMat = new THREE.ShaderMaterial({
     uniform vec3 uSpecDir; uniform vec3 uSpecCol; uniform vec3 uLightCol; uniform vec3 uLampPos;
     uniform vec2 uBeamSpot; uniform float uBeamOn;
     uniform float uLamp;
-    uniform float uWaveScale; uniform float uRough; uniform float uCS; uniform float uCST;
+    uniform float uWaveScale; uniform float uRough; uniform float uCS; uniform float uCST; uniform float uRain;
     uniform sampler2D uRefl; uniform mat4 uReflMat; uniform float uReflMix;
     varying vec3 vWorld; varying float vWave;
     void main(){
@@ -405,12 +437,38 @@ const waterMat = new THREE.ShaderMaterial({
         float a0 = fbm2(q1), ax = fbm2(q1 + vec2(e, 0.0)), ay = fbm2(q1 + vec2(0.0, e));
         float b0 = vnoise2(q2), bx = vnoise2(q2 + vec2(e, 0.0)), by = vnoise2(q2 + vec2(0.0, e));
         vec2 cg = (vec2(ax - a0, ay - a0) * 0.55 + vec2(bx - b0, by - b0) * 0.42) * (1.0 / e);
-        g += cg * 0.030 * (0.30 + 0.70 * damp) * (0.55 + 0.55 * uWaveScale) * (1.0 + 0.45 * uRough);
+        g += cg * 0.030 * (0.30 + 0.70 * damp) * (0.55 + 0.55 * uWaveScale) * (1.0 + 0.45 * uRough) * (1.0 + 0.22 * uRain);
+      }
+      // 雨点涟漪：两层随机格子的扩散圆环——法线扰动出高光碎圈，并叠加环面亮边
+      float rainRingHi = 0.0;
+      float rainRingShade = 0.0;
+      if (uRain > 0.01) {
+        for (int k = 0; k < 2; k++) {
+          float fk = float(k);
+          // 格子更疏：环半径约 0.30–0.45 世界单位，低机位也能读出圆环；随机跳过部分格子避免过密
+          vec2 q = p * (0.95 + 0.85 * fk) + vec2(4.3 + fk * 17.1 + uTime * 0.05, -2.1 + fk * 9.7);
+          vec2 id = floor(q);
+          vec2 fp = fract(q) - 0.5;
+          vec2 off = (vec2(hash21(id + 1.3 + fk), hash21(id + 7.1 - fk)) - 0.5) * 0.56;
+          float life = fract(uTime * (0.46 + 0.24 * hash21(id + 3.7)) + hash21(id + 5.9) * 7.0);
+          vec2 dv = fp - off;
+          float rr = length(dv);
+          float rad = 0.055 + life * 0.42;
+          float bw = 0.050 + 0.028 * fk;
+          float fade = (1.0 - life) * (1.0 - life) * smoothstep(0.30, 0.68, hash21(id + 2.3));
+          float band = exp(-pow((rr - rad) / bw, 2.0)) * fade;
+          // 外圈更弱的一道回波，读起来像水面的第二圈涟漪
+          band += 0.38 * exp(-pow((rr - rad * 1.75) / (bw * 1.35), 2.0)) * fade;
+          g += (dv / max(rr, 0.0001)) * band * (0.42 + 0.30 * damp) * uRain * 0.82;
+          rainRingHi += band;
+          rainRingShade += exp(-pow((rr - rad * 0.78) / (bw * 1.7), 2.0)) * fade;
+        }
       }
       vec3 n = normalize(vec3(-g.x, 1.0, -g.y));
       vec3 V = normalize(cameraPosition - vWorld);
       float ndv = max(dot(n, V), 0.0);
       float F = clamp(0.055 + 0.95 * pow(1.0 - ndv, 4.0), 0.0, 0.82);
+      F = clamp(F * (1.0 + 0.26 * uRain), 0.0, 0.86);
       vec3 R = reflect(-V, n);
       R.y = abs(R.y) + 0.015; R = normalize(R);
       // 倒影 = 程序天空 + 平面镜像反射纹理（岛 / 灯塔 / 云 / 灯光）
@@ -428,10 +486,10 @@ const waterMat = new THREE.ShaderMaterial({
       vec3 trans = exp(-depth * kAbs);
       float meanT = dot(trans, vec3(0.3333));
       float dm = 1.0 - meanT;
-      vec3 shallowC = vec3(0.13, 0.62, 0.55);
+      vec3 shallowC = vec3(0.14, 0.64, 0.58);
       vec3 deepC = vec3(0.012, 0.10, 0.24);
       vec3 body = mix(deepC, shallowC, trans);
-      body = mix(body, dot(body, vec3(0.30, 0.50, 0.20)) * vec3(0.72, 0.80, 0.90), uOver * 0.60);
+      body = mix(body, dot(body, vec3(0.30, 0.50, 0.20)) * vec3(0.68, 0.79, 0.93), uOver * 0.46);
       float diff = 0.42 + 0.58 * max(dot(n, uSpecDir), 0.0);
       body *= uLightCol * diff;
       // 逆光浪尖透光（subsurface）：视线朝向太阳方位、浪峰处泛青绿
@@ -451,6 +509,11 @@ const waterMat = new THREE.ShaderMaterial({
       float gn = fbm2(p * 9.0 + vec2(-uTime * 0.35, uTime * 0.25));
       float glit = pow(max(dot(R, uSpecDir), 0.0), 26.0);
       col += uSpecCol * glit * (0.30 + 0.60 * smoothstep(0.35, 0.75, gn)) * 0.85 * (1.0 - uOver * 0.8);
+      // 雨点涟漪高光（只在雨天出现；夜里压暗，别像星点噪点；掠射角加大亮度，低机位也读得出）
+      float ringLit = 0.28 + 0.80 * uDay + 0.30 * uDusk;
+      float grazing = pow(1.0 - ndv, 2.2);
+      col += vec3(0.70, 0.82, 0.93) * rainRingHi * (0.45 + 0.55 * smoothstep(0.30, 0.80, gn)) * uRain * ringLit * 1.24 * (0.55 + 0.45 * smoothstep(0.15, 0.90, depth)) * (1.0 + 1.55 * grazing);
+      col *= 1.0 - rainRingShade * uRain * ringLit * (0.16 + 0.12 * grazing);
       // foam: shoreline fringe (lapping) + incoming breakers + streaks / breakup texture
       float fn = fbm2(p * 7.0 + vec2(uTime * 0.22, -uTime * 0.16));
       float fStreak = vnoise2(vec2(dot(p, vec2(0.8, 0.6)) * 2.4, dot(p, vec2(-0.6, 0.8)) * 10.0) + vec2(uTime * 0.30, 0.0));
@@ -464,13 +527,10 @@ const waterMat = new THREE.ShaderMaterial({
       float band = smoothstep(4.6, 1.1, depth) * smoothstep(0.12, 0.36, depth);
       float fBreak = band * smoothstep(0.55 - 0.22 * uRough, 0.92 - 0.24 * uRough, sw1 * 0.60 + sw2 * 0.40 + 0.35 + fn * 0.30 + (fBreakN - 0.5) * 0.35);
       float crest = smoothstep(0.125, 0.22, vWave) * smoothstep(0.52, 0.86, fn * 0.55 + fBreakN * 0.45 + 0.20);
-      float driftFoam = smoothstep(0.80, 0.97, fStreak * 0.55 + fBreakN * 0.45) * smoothstep(0.12, 0.55, depth) * (0.18 + 0.35 * uRough) * (1.0 - dm * 0.5);
+      float driftFoam = smoothstep(0.80, 0.97, fStreak * 0.55 + fBreakN * 0.45) * smoothstep(0.12, 0.55, depth) * (0.18 + 0.35 * uRough + 0.28 * uRain) * (1.0 - dm * 0.5);
       float foam = clamp(max(max(fShore * 1.5, fBreak * (0.72 + 0.30 * uRough)), max(crest * 0.62, driftFoam)), 0.0, 1.0);
       vec3 foamCol = vec3(0.92, 0.95, 0.96) * (0.10 + 0.90 * uDay + 0.25 * uDusk);
       col = mix(col, foamCol, foam * 0.85);
-      // rain dimples
-      float rn = hash21(floor(p * 13.0) + floor(uTime * 7.0));
-      col += vec3(0.55, 0.65, 0.72) * step(0.94, rn) * uOver * 0.35;
       // lamp glow on water
       float ld = distance(p, uLampPos.xz);
       float lg = exp(-ld * ld / 10.0) + 2.0 * exp(-ld * ld / 1.2);
@@ -2060,6 +2120,7 @@ function applyTime(t) {
   wu.uSunDir.value.copy(sunDir); wu.uMoonDir.value.copy(moonDir);
   wu.uDay.value = dayF; wu.uDusk.value = duskF; wu.uNight.value = nightF;
   wu.uOver.value = wx.over; wu.uCover.value = wx.cover;
+  wu.uRain.value = wx.rain || 0;
   wu.uWaveScale.value = waveScale * wx.wave;
   wu.uRough.value = clamp((waveScale * wx.wave - 0.55) / 1.10, 0.0, 1.0);
   wu.uCS.value = wx.cs * (0.2 + 0.8 * dayF);
@@ -2109,7 +2170,11 @@ function applyTime(t) {
     mistMats[i].uniforms.uCol.value.copy(_fogC);
   }
   cloudShadowU.uCS.value = wx.cs * (0.15 + 0.85 * dayF);
-  if (rainMat) rainMat.uniforms.uOn.value = wx.rain;
+  if (rainMat) { rainMat.uniforms.uOn.value = wx.rain; rainMat.uniforms.uDim.value = 0.30 + 0.70 * dayF; }
+  if (rainNearMat) { rainNearMat.uniforms.uOn.value = wx.rain; rainNearMat.uniforms.uDim.value = 0.30 + 0.70 * dayF; }
+  if (rainNearPts) rainNearPts.visible = wx.rain > 0.5;
+  if (rainSplashMat) { rainSplashMat.uniforms.uOn.value = wx.rain; rainSplashMat.uniforms.uDim.value = 0.30 + 0.70 * dayF; }
+  if (rainSplashPts) rainSplashPts.visible = wx.rain > 0.5;
   caustMat.uniforms.uDay.value = dayF; caustMat.uniforms.uOver.value = wx.over;
   if (gullGroup) gullGroup.visible = wx.rain < 0.5 && nightF < 0.35;
 
@@ -2292,43 +2357,149 @@ const mistMats = [], mistMeshes = [];
 }
 
 // ------------------------------------------------------------ 雨
-let rainMat = null;
+// 两层远近感：每滴随机长度/速度/亮度；近地渐隐；夜里由 uDim 压暗
+let rainMat = null, rainNearMat = null, rainNearPts = null, rainSplashMat = null, rainSplashPts = null;
 {
-  const N = 1500;
-  const pos = new Float32Array(N * 2 * 3), ph = new Float32Array(N * 2);
+  const N = LOW_SPEC ? 1200 : 2300;
+  const pos = new Float32Array(N * 2 * 3), ph = new Float32Array(N * 2), spd = new Float32Array(N * 2), len = new Float32Array(N * 2), end = new Float32Array(N * 2);
   let seed = 12345;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   for (let i = 0; i < N; i++) {
     const x = (rnd() * 2 - 1) * 10.5, z = (rnd() * 2 - 1) * 10.5, p = rnd();
+    const s = 0.75 + rnd() * 0.55, l = 0.50 + rnd() * 1.40;
     for (let k = 0; k < 2; k++) {
-      pos[(i * 2 + k) * 3] = x; pos[(i * 2 + k) * 3 + 1] = k * 0.024; pos[(i * 2 + k) * 3 + 2] = z;
-      ph[i * 2 + k] = p;
+      pos[(i * 2 + k) * 3] = x; pos[(i * 2 + k) * 3 + 1] = 0; pos[(i * 2 + k) * 3 + 2] = z;
+      ph[i * 2 + k] = p; spd[i * 2 + k] = s; len[i * 2 + k] = l; end[i * 2 + k] = k;
     }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   g.setAttribute('aPh', new THREE.BufferAttribute(ph, 1));
+  g.setAttribute('aSpd', new THREE.BufferAttribute(spd, 1));
+  g.setAttribute('aLen', new THREE.BufferAttribute(len, 1));
+  g.setAttribute('aEnd', new THREE.BufferAttribute(end, 1));
   rainMat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false,
-    uniforms: { uTime: { value: 0 }, uOn: { value: 0 } },
+    uniforms: { uTime: { value: 0 }, uOn: { value: 0 }, uDim: { value: 1 } },
     vertexShader: `
-      uniform float uTime; attribute float aPh; varying float vF;
+      uniform float uTime; attribute float aPh; attribute float aSpd; attribute float aLen; attribute float aEnd;
+      varying float vF; varying float vA;
       void main(){
-        float yy = fract(position.y - uTime * 0.60 + aPh) * 11.0;
-        vF = 1.0 - yy / 11.0;
-        vec3 wp = vec3(position.x + yy * 0.05, yy - 0.4, position.z);
+        float base = fract(aPh - uTime * (0.50 + 0.16 * aSpd)) * 12.5;
+        float yy = base - aEnd * aLen * 0.34;
+        vF = base / 12.5;
+        vA = 0.55 + 0.45 * fract(aPh * 13.7);
+        vec3 wp = vec3(position.x + yy * 0.15, yy - 0.4, position.z + yy * 0.045);
         gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(wp, 1.0);
       }`,
     fragmentShader: `
-      uniform float uOn; varying float vF;
+      uniform float uOn; uniform float uDim; varying float vF; varying float vA;
       void main(){
-        float a = 0.34 * uOn * (0.30 + 0.70 * smoothstep(0.0, 0.18, vF)) * (1.0 - smoothstep(0.9, 1.0, vF));
-        gl_FragColor = vec4(vec3(0.72, 0.80, 0.90), a);
+        float a = 0.52 * uOn * vA * (0.45 + 0.55 * uDim) * smoothstep(0.0, 0.10, vF) * (1.0 - smoothstep(0.90, 1.0, vF));
+        vec3 c = mix(vec3(0.34, 0.42, 0.55), vec3(0.78, 0.86, 0.96), uDim);
+        gl_FragColor = vec4(c, a);
       }`,
   });
   const lines = new THREE.LineSegments(g, rainMat);
   lines.frustumCulled = false; lines.renderOrder = 6;
   scene.add(lines);
+
+  // 近景粗雨滴：点精灵里画一条窄长斜线，补足 1px LineSegments 缺少的近景层次
+  {
+    const NP = LOW_SPEC ? 160 : 360;
+    const pp = new Float32Array(NP * 3), pph = new Float32Array(NP), pspd = new Float32Array(NP), psz = new Float32Array(NP);
+    let sd = 777;
+    const r2 = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+    for (let i = 0; i < NP; i++) {
+      pp[i * 3] = (r2() * 2 - 1) * 10.5; pp[i * 3 + 1] = 0; pp[i * 3 + 2] = (r2() * 2 - 1) * 10.5;
+      pph[i] = r2(); pspd[i] = 0.70 + r2() * 0.60; psz[i] = 0.13 + r2() * 0.17;
+    }
+    const pg = new THREE.BufferGeometry();
+    pg.setAttribute('position', new THREE.BufferAttribute(pp, 3));
+    pg.setAttribute('aPh', new THREE.BufferAttribute(pph, 1));
+    pg.setAttribute('aSpd', new THREE.BufferAttribute(pspd, 1));
+    pg.setAttribute('aSz', new THREE.BufferAttribute(psz, 1));
+    rainNearMat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false,
+      uniforms: { uTime: { value: 0 }, uOn: { value: 0 }, uDim: { value: 1 }, uScale: { value: 1900 } },
+      vertexShader: `
+        uniform float uTime; uniform float uScale; attribute float aPh; attribute float aSpd; attribute float aSz;
+        varying float vF; varying float vA;
+        void main(){
+          float base = fract(aPh - uTime * (0.55 + 0.18 * aSpd)) * 12.5;
+          vec3 wp = vec3(position.x + base * 0.15, base - 0.4, position.z + base * 0.045);
+          vec4 mv = viewMatrix * modelMatrix * vec4(wp, 1.0);
+          gl_Position = projectionMatrix * mv;
+          gl_PointSize = clamp(uScale * aSz / max(-mv.z, 1.0), 3.0, 46.0);
+          vF = base / 12.5;
+          vA = 0.55 + 0.45 * fract(aPh * 21.3);
+        }`,
+      fragmentShader: `
+        uniform float uOn; uniform float uDim; varying float vF; varying float vA;
+        void main(){
+          float sx = gl_PointCoord.x - 0.5 + (gl_PointCoord.y - 0.5) * 0.15;
+          float w = smoothstep(0.085, 0.0, abs(sx));
+          float ends = smoothstep(0.0, 0.14, gl_PointCoord.y) * (1.0 - smoothstep(0.88, 1.0, gl_PointCoord.y));
+          float a = 0.34 * uOn * vA * w * ends * (0.45 + 0.55 * uDim) * smoothstep(0.01, 0.10, vF) * (1.0 - smoothstep(0.88, 1.0, vF));
+          vec3 c = mix(vec3(0.36, 0.44, 0.58), vec3(0.82, 0.90, 0.98), uDim);
+          gl_FragColor = vec4(c, a);
+        }`,
+    });
+    rainNearPts = new THREE.Points(pg, rainNearMat);
+    rainNearPts.frustumCulled = false; rainNearPts.renderOrder = 7; rainNearPts.visible = false;
+    scene.add(rainNearPts);
+  }
+
+  // 雨点落水的小水花：贴着水面的点精灵，低机位掠射角下也能读出“雨落在水面”
+  {
+    const NS = LOW_SPEC ? 110 : 240;
+    const sp = new Float32Array(NS * 3), sph = new Float32Array(NS), ssz = new Float32Array(NS), sspd = new Float32Array(NS);
+    let sd2 = 4242, cnt = 0, tries = 0;
+    const r3 = () => { sd2 = (sd2 * 16807) % 2147483647; return sd2 / 2147483647; };
+    while (cnt < NS && tries < NS * 12) {
+      tries++;
+      const x = (r3() * 2 - 1) * 7.0, z = (r3() * 2 - 1) * 7.0;
+      if (Math.abs(x) > HALF - 0.9 || Math.abs(z) > HALF - 0.9) continue;
+      if (islandH(x, z) > -0.30) continue;
+      sp[cnt * 3] = x; sp[cnt * 3 + 1] = 0; sp[cnt * 3 + 2] = z;
+      sph[cnt] = r3(); sspd[cnt] = 0.75 + r3() * 0.65; ssz[cnt] = 0.18 + r3() * 0.16;
+      cnt++;
+    }
+    const sg = new THREE.BufferGeometry();
+    sg.setAttribute('position', new THREE.BufferAttribute(sp, 3));
+    sg.setAttribute('aPh', new THREE.BufferAttribute(sph, 1));
+    sg.setAttribute('aSpd', new THREE.BufferAttribute(sspd, 1));
+    sg.setAttribute('aSz', new THREE.BufferAttribute(ssz, 1));
+    rainSplashMat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false,
+      uniforms: { uTime: { value: 0 }, uOn: { value: 0 }, uDim: { value: 1 }, uScale: { value: 1900 } },
+      vertexShader: `
+        uniform float uTime; uniform float uScale; attribute float aPh; attribute float aSpd; attribute float aSz;
+        varying float vA;
+        void main(){
+          float cyc = fract(aPh - uTime * (1.25 + 0.55 * aSpd));
+          float lift = sin(cyc * 3.14159265);
+          vec3 wp = vec3(position.x, 0.03 + 0.075 * lift, position.z);
+          vec4 mv = viewMatrix * modelMatrix * vec4(wp, 1.0);
+          gl_Position = projectionMatrix * mv;
+          gl_PointSize = clamp(uScale * aSz * (0.55 + 0.70 * lift) / max(-mv.z, 1.0), 2.0, 24.0);
+          vA = pow(1.0 - cyc, 1.5);
+        }`,
+      fragmentShader: `
+        uniform float uOn; uniform float uDim; varying float vA;
+        void main(){
+          vec2 uv = gl_PointCoord - vec2(0.5, 0.46);
+          float head = smoothstep(0.40, 0.06, length(uv * vec2(1.0, 1.12)));
+          float stem = smoothstep(0.075, 0.0, abs(uv.x)) * smoothstep(0.46, 0.10, abs(uv.y));
+          float a = max(head * 0.85, stem) * 0.86 * uOn * vA * (0.45 + 0.55 * uDim);
+          vec3 c = mix(vec3(0.40, 0.48, 0.62), vec3(0.86, 0.93, 1.0), uDim);
+          gl_FragColor = vec4(c, a);
+        }`,
+    });
+    rainSplashPts = new THREE.Points(sg, rainSplashMat);
+    rainSplashPts.frustumCulled = false; rainSplashPts.renderOrder = 8; rainSplashPts.visible = false;
+    scene.add(rainSplashPts);
+  }
 }
 
 // ------------------------------------------------------------ 海鸥（流线身体 + 分节渐变翼）
@@ -2599,8 +2770,8 @@ const underwaterFX = (() => {
     const dx = (x - 31.5) / 32, dy = (y - 31.5) / 32, rr = Math.hypot(dx, dy);
     const ang = Math.atan2(dy, dx);
     const n = vnoise(Math.cos(ang) * 2.2 + 5, Math.sin(ang) * 2.2 +2.7) * 0.65 + vnoise(x * 0.22, y * 0.22) * 0.35;
-    let a = smoothstep(0.64, 0.84, rr) * smoothstep(1.0, 0.85, rr);
-    a *= 0.15 + 0.85 * Math.pow(n, 1.4);
+    let a = smoothstep(0.62, 0.86, rr) * smoothstep(1.0, 0.86, rr);
+    a *= 0.12 + 0.88 * smoothstep(0.32, 0.78, n);
     const i = (y * 64 + x) * 4;
     rimg.data[i] = 236; rimg.data[i + 1] = 243; rimg.data[i + 2] = 245;
     rimg.data[i + 3] = Math.round(clamp(a, 0, 1) * 255);
@@ -2609,7 +2780,7 @@ const underwaterFX = (() => {
   const foamRingTex = new THREE.CanvasTexture(rc2); foamRingTex.colorSpace = THREE.SRGBColorSpace;
   const ringGeo = new THREE.PlaneGeometry(1, 1); ringGeo.rotateX(-Math.PI / 2);
   const rings = foamAnchors.map((a, i) => {
-    const mat = new THREE.MeshBasicMaterial({ map: foamRingTex, transparent: true, opacity: 0.6, depthWrite: false, color: 0xe9f1f2 });
+    const mat = new THREE.MeshBasicMaterial({ map: foamRingTex, transparent: true, opacity: 0.52, depthWrite: false, color: 0xe9f1f2 });
     const m = new THREE.Mesh(ringGeo, mat);
     m.position.set(a.x, 0.048, a.z);
     m.scale.setScalar(a.r * 2.4);
@@ -3330,7 +3501,7 @@ if (!UI_HIDDEN) bindUI();
 // ------------------------------------------------------------ 平面镜像反射（水面倒影：岛 / 灯塔 / 云 / 灯光）
 const reflCam = camera.clone();
 const _canFloatRT = renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float');
-const reflRT = new THREE.WebGLRenderTarget(STILL ? 1024 : 512, STILL ? 640 : 320, {
+const reflRT = new THREE.WebGLRenderTarget(STILL ? 1024 : (LOW_SPEC ? 512 : 768), STILL ? 640 : (LOW_SPEC ? 320 : 480), {
   minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter,
   type: _canFloatRT ? THREE.HalfFloatType : THREE.UnsignedByteType,
   depthBuffer: true, stencilBuffer: false,
@@ -3398,7 +3569,7 @@ function frame() {
   const dt = (now - lastNow) / 1000;
   lastNow = now;
   const elapsed = (now - clockStart) / 1000;
-  const animT = STILL ? 5.0 : elapsed;
+  const animT = STILL ? (A_FIX !== null ? A_FIX : 5.0) : elapsed;
   if (!STILL && !paused) dayT = (dayT + dt / CYCLE_SECONDS) % 1;
   const t = STILL ? (T_FIX !== null ? T_FIX : dayT) : dayT;
   const st = applyTime(t);
@@ -3411,6 +3582,14 @@ function frame() {
   caustMat.uniforms.uTime.value = animT;
   mistMats.forEach((m) => { m.uniforms.uTime.value = animT; });
   if (rainMat) rainMat.uniforms.uTime.value = animT;
+  if (rainNearMat) {
+    rainNearMat.uniforms.uTime.value = animT;
+    rainNearMat.uniforms.uScale.value = renderer.domElement.height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5)));
+  }
+  if (rainSplashMat) {
+    rainSplashMat.uniforms.uTime.value = animT;
+    rainSplashMat.uniforms.uScale.value = renderer.domElement.height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5)));
+  }
   sideMats.forEach((m) => { m.uniforms.uTime.value = animT; });
 
   if (fishSchools.length) {
