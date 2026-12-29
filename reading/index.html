@@ -102,12 +102,11 @@ body{font-family:"Noto Serif SC","Songti SC",Georgia,serif;background:#f5f0e8;co
 <div class="foot"><a href="https://yushihu.top">yushihu.top</a> · 双语阅读</div>
 
 <script>
-var B=[], cur=0, curBook='';
+var B=[], cur=0;
 
 function S(v){['bookshelf','toc','reader'].forEach(function(id){document.getElementById('v-'+id).style.display=id===v?'block':'none'});}
 
 function openBook(jsonFile, title, etitle, author, desc, c1, c2){
-  curBook=jsonFile.replace(/\.json$/,'');
   document.getElementById('toc-title').textContent=title;
   fetch(jsonFile).then(function(r){return r.json()}).then(function(data){
     B=data;
@@ -125,7 +124,7 @@ function R(i){
   document.getElementById('ch-title').textContent=ch.t;
   document.getElementById('indicator').textContent='第 '+(cur+1)+' / '+B.length+' 章';
   var h='';
-  for(var j=0;j<ch.p.length;j++) h+='<div class="pb" data-key="'+curBook+'/'+i+'/'+j+'"><div class="pe">'+ch.p[j].en+'</div><button class="tz" onclick="T(this,'+j+')">译文</button><button class="tz" onclick="window.speakPara&&speakPara(this)">朗读</button><div class="pz" id="z-'+j+'">'+ch.p[j].zh+'</div></div>';
+  for(var j=0;j<ch.p.length;j++) h+='<div class="pb"><div class="pe">'+ch.p[j].en+'</div><button class="tz" onclick="T(this,'+j+')">译文</button><button class="tz" onclick="window.speakPara&&speakPara(this)">朗读</button><div class="pz" id="z-'+j+'">'+ch.p[j].zh+'</div></div>';
   document.getElementById('ch-content').innerHTML=h;
   document.getElementById('btn-prev').style.visibility=cur===0?'hidden':'visible';
   document.getElementById('btn-next').style.visibility=cur>=B.length-1?'hidden':'visible';
