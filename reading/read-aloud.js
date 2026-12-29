@@ -1,9 +1,7 @@
 /*
  * Static-site read-aloud helper.
- * Include after the page's render function. Exposes:
- *   speakPara(btn)  - button inside the same .pb as a .pe paragraph
- *   stopSpeak()     - call when switching chapters
- *   hideSel()       - hide the selection bubble
+ * Paragraph buttons use pre-generated audio when a manifest entry exists;
+ * otherwise they fall back to the browser SpeechSynthesis voice.
  */
 (function () {
   if (!('speechSynthesis' in window)) {
@@ -18,6 +16,14 @@
   var activeEl = null;
   var selText = '';
   var selLang = 'en-US';
+  var audioMap = {};
+  var player = null;
+  var playingKey = '';
+
+  fetch('audio-manifest.json')
+    .then(function (r) { return r.ok ? r.json() : {}; })
+    .then(function (m) { audioMap = m || {}; })
+    .catch(function () {});
 
   function pickVoice(lang) {
     var vs = synth.getVoices() || [];
@@ -37,6 +43,12 @@
   function stopSpeak() {
     seq++;
     synth.cancel();
+    if (player) {
+      player.pause();
+      player.currentTime = 0;
+      player = null;
+    }
+    playingKey = '';
     if (activeEl) activeEl.classList.remove('speaking');
     activeEl = null;
   }
@@ -81,10 +93,52 @@
     })();
   }
 
+  function playAudio(url, el, key) {
+    if (player && playingKey === key) {
+      stopSpeak();
+      return;
+    }
+    stopSpeak();
+    playingKey = key;
+    activeEl = el || null;
+    if (activeEl) activeEl.classList.add('speaking');
+
+    var a = new Audio(url);
+    player = a;
+    a.preload = 'none';
+    a.onended = function () {
+      if (player !== a) return;
+      player = null;
+      playingKey = '';
+      if (activeEl) activeEl.classList.remove('speaking');
+      activeEl = null;
+    };
+    a.onerror = function () {
+      if (player !== a) return;
+      stopSpeak();
+      if (el) speakText(el.innerText.trim(), 'en-US', el);
+    };
+    var p = a.play();
+    if (p && p.catch) {
+      p.catch(function () {
+        if (player !== a) return;
+        stopSpeak();
+        if (el) speakText(el.innerText.trim(), 'en-US', el);
+      });
+    }
+  }
+
   function speakPara(btn) {
     var box = btn.closest('.pb');
     var p = box && box.querySelector('.pe');
-    if (p) speakText(p.innerText.trim(), 'en-US', p);
+    if (!p) return;
+    var key = box.getAttribute('data-key');
+    var url = key && audioMap[key];
+    if (url) {
+      playAudio(url, p, key);
+      return;
+    }
+    speakText(p.innerText.trim(), 'en-US', p);
   }
 
   var bar = document.createElement('div');
