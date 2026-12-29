@@ -39,6 +39,10 @@ body{font-family:"Noto Serif SC","Songti SC",Georgia,serif;background:#f5f0e8;co
 .pz{display:none;margin-top:10px;padding-top:10px;border-top:1px dashed #e0d8c8;font-size:.95em;line-height:1.9;color:#5a4e3e;text-indent:2em}
 .pz.on{display:block}
 .tz.on{background:#f0ebe0;border-color:#c0b898;color:#5a4e3e}
+.tz + .tz{margin-left:8px}
+.pe.speaking{background:#fff6cc;border-radius:3px}
+#sel-bar{position:fixed;z-index:9999;display:none;background:#1a4a6e;color:#fff;border-radius:18px;padding:6px 12px;box-shadow:0 4px 14px rgba(0,0,0,.2);font-size:.85em}
+#sel-bar button{background:none;border:0;color:#fff;font:inherit;cursor:pointer}
 .r-bottom{display:flex;justify-content:space-between;margin-top:40px;flex-wrap:wrap;gap:8px}
 .r-bottom a,.r-bottom button{padding:10px 20px;background:#1a4a6e;color:#fff;border:none;border-radius:4px;cursor:pointer;text-decoration:none;font-size:.9em;font-family:inherit}
 .r-bottom a:hover,.r-bottom button:hover{background:#2d7a9e}
@@ -114,11 +118,13 @@ function openBook(jsonFile, title, etitle, author, desc, c1, c2){
 }
 
 function R(i){
+  if(window.stopSpeak) stopSpeak();
+  if(window.hideSel) hideSel();
   cur=i; var ch=B[i];
   document.getElementById('ch-title').textContent=ch.t;
   document.getElementById('indicator').textContent='第 '+(cur+1)+' / '+B.length+' 章';
   var h='';
-  for(var j=0;j<ch.p.length;j++) h+='<div class="pb"><div class="pe">'+ch.p[j].en+'</div><button class="tz" onclick="T(this,'+j+')">译文</button><div class="pz" id="z-'+j+'">'+ch.p[j].zh+'</div></div>';
+  for(var j=0;j<ch.p.length;j++) h+='<div class="pb"><div class="pe">'+ch.p[j].en+'</div><button class="tz" onclick="T(this,'+j+')">译文</button><button class="tz" onclick="window.speakPara&&speakPara(this)">朗读</button><div class="pz" id="z-'+j+'">'+ch.p[j].zh+'</div></div>';
   document.getElementById('ch-content').innerHTML=h;
   document.getElementById('btn-prev').style.visibility=cur===0?'hidden':'visible';
   document.getElementById('btn-next').style.visibility=cur>=B.length-1?'hidden':'visible';
@@ -137,5 +143,6 @@ document.addEventListener('keydown',function(e){
   }
 });
 </script>
+<script src="read-aloud.js"></script>
 </body>
 </html>
