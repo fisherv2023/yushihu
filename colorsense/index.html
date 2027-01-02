@@ -310,7 +310,23 @@
   }
   .result-stats b { color: var(--bone); font-weight: 500; }
   .result-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
-  .result-actions button { min-width: 128px; }
+  .result-actions button, .result-actions a { min-width: 128px; }
+  .result-actions a.primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    text-align: center;
+    padding: 14px 26px;
+    background: var(--gold);
+    color: #0c0e12;
+    border: 1px solid var(--gold);
+    font: 700 11px/1 ui-monospace, "SFMono-Regular", Menlo, monospace;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    transition: background .15s, color .15s, border-color .15s, transform .12s;
+  }
+  .result-actions a.primary:hover { background: #d7b67a; border-color: #d7b67a; transform: translateY(-1px); }
   #toast {
     position: absolute;
     left: 50%;
@@ -407,7 +423,8 @@
         TIME <b id="finalTime">0.0</b> s · BEST STREAK <b id="finalStreak">0</b>
       </div>
       <div class="result-actions">
-        <button class="primary" id="shareBtn">COPY RESULT</button>
+        <a class="primary" id="shareXBtn" target="_blank" rel="noopener noreferrer" href="https://x.com/intent/tweet">SHARE ON X</a>
+        <button class="secondary" id="shareBtn">COPY RESULT</button>
         <button class="secondary" id="againBtn">TRY AGAIN</button>
       </div>
       <div class="fine" id="overFine">Same daily set · Can you see it better?</div>
@@ -766,6 +783,7 @@ function timeUp() {
 
 function gameOver() {
   G.phase = 'over';
+  $('#shareXBtn').href = 'https://x.com/intent/tweet?text=' + encodeURIComponent(shareText());
   $('#finalLevel').textContent = pad(G.level);
   $('#finalCorrect').textContent = G.correct;
   $('#finalMisses').textContent = G.misses;
@@ -796,7 +814,8 @@ function startGame() {
 }
 
 function shareText() {
-  return `Color Sense ${dayLabel}\nI reached level ${G.level}: ${G.correct} correct, ${G.misses} misses.\nBest streak: ${G.bestStreak}.\nPlay: https://yushihu.top/colorsense\nCan you beat my eyes?\n#ColorSense`;
+  const missWord = G.misses === 1 ? 'miss' : 'misses';
+  return `Color Sense ${dayLabel}\nI reached level ${G.level}: ${G.correct} correct, ${G.misses} ${missWord}.\nBest streak: ${G.bestStreak}.\nPlay: https://yushihu.top/colorsense\nCan you beat my eyes?\n#ColorSense`;
 }
 async function copyResult() {
   const text = shareText();
