@@ -1,0 +1,859 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Color Sense · A Daily Eye Test</title>
+<meta name="description" content="Color Sense is a daily minimal color perception test. Find the one exact match among 3 to 20 swatches before time runs out.">
+<meta name="theme-color" content="#080a0e">
+<link rel="canonical" href="https://yushihu.top/colorsense/">
+<link rel="icon" href="/favicon.ico">
+<meta property="og:title" content="Color Sense · A Daily Eye Test">
+<meta property="og:description" content="A minimal daily test of your eye. Can you find the exact match?">
+<meta property="og:url" content="https://yushihu.top/colorsense/">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://yushihu.top/colorsense/preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Color Sense · A Daily Eye Test">
+<meta name="twitter:description" content="A minimal daily test of your eye. Can you find the exact match?">
+<meta name="twitter:image" content="https://yushihu.top/colorsense/preview.png">
+<style>
+  :root {
+    --ink: #080a0e;
+    --panel: #10141b;
+    --panel-2: #151a22;
+    --bone: #efe7d5;
+    --muted: #948d7d;
+    --gold: #c8a35c;
+    --gold-dim: #8d7546;
+    --line: rgba(239, 231, 213, 0.14);
+    --red: #b45746;
+    --cols: 5;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 26px;
+    background:
+      radial-gradient(1100px 700px at 50% 10%, #161b25 0%, #0a0c11 58%, #06080b 100%);
+    color: var(--bone);
+    font-family: ui-monospace, "SFMono-Regular", Menlo, "Courier New", monospace;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background-image: linear-gradient(rgba(255,255,255,.018) 1px, transparent 1px);
+    background-size: 100% 4px;
+    opacity: .55;
+  }
+  #app {
+    position: relative;
+    width: min(100%, 720px);
+    background: var(--panel);
+    border: 1px solid var(--line);
+    box-shadow: 0 34px 100px rgba(0,0,0,.65), 0 0 0 1px #000;
+    overflow: hidden;
+    z-index: 1;
+  }
+  #app::after {
+    content: "";
+    position: absolute;
+    inset: 7px;
+    border: 1px solid rgba(200, 163, 92, .17);
+    pointer-events: none;
+    z-index: 4;
+  }
+  .game { position: relative; z-index: 1; }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 16px 22px 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  .brand { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+  .brand b {
+    font: 600 11px/1 ui-monospace, "SFMono-Regular", Menlo, monospace;
+    letter-spacing: .16em;
+    color: var(--bone);
+  }
+  .brand em {
+    font-style: normal;
+    font-size: 9px;
+    letter-spacing: .2em;
+    color: var(--gold-dim);
+  }
+  .hud { display: flex; align-items: center; gap: 15px; }
+  .sound {
+    appearance: none;
+    background: transparent;
+    border: 1px solid rgba(239, 231, 213, .18);
+    color: var(--muted);
+    cursor: pointer;
+    font: 500 8px/1 ui-monospace, "SFMono-Regular", Menlo, monospace;
+    letter-spacing: .12em;
+    padding: 6px 8px;
+    white-space: nowrap;
+  }
+  .sound:hover { color: var(--gold); border-color: var(--gold-dim); }
+  .sound.off { color: #5f5b50; border-color: rgba(239,231,213,.08); }
+  .level-box { display: flex; align-items: baseline; gap: 6px; }
+  .level-box span { font-size: 9px; letter-spacing: .2em; color: var(--muted); }
+  .level-box b { font-size: 16px; letter-spacing: .08em; color: var(--gold); font-weight: 600; }
+  .lives { display: flex; align-items: center; gap: 7px; }
+  .life {
+    width: 8px; height: 8px;
+    background: var(--gold);
+    transform: rotate(45deg);
+    opacity: 1;
+    transition: opacity .2s, background .2s, transform .2s;
+  }
+  .life.lost { background: transparent; box-shadow: inset 0 0 0 1px #4b4b45; opacity: .65; transform: rotate(45deg) scale(.8); }
+  main.body { padding: 20px 22px 18px; }
+  .target-head {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 8px;
+    color: var(--muted);
+    font-size: 9px;
+    letter-spacing: .22em;
+  }
+  .target-head b { color: var(--gold-dim); font-weight: 500; }
+  .target-row { display: flex; justify-content: center; margin-bottom: 16px; }
+  .target-frame {
+    width: min(100%, 232px);
+    padding: 8px;
+    background: #090b0f;
+    border: 1px solid rgba(239, 231, 213, .16);
+    box-shadow: 0 12px 36px rgba(0,0,0,.28);
+  }
+  #target {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    background: #c9a35c;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.1);
+  }
+  .options-head {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 9px;
+    color: var(--muted);
+    font-size: 9px;
+    letter-spacing: .2em;
+  }
+  .options-head b { color: var(--gold-dim); font-weight: 500; }
+  #options {
+    display: grid;
+    grid-template-columns: repeat(var(--cols), 1fr);
+    gap: 9px;
+    width: 100%;
+    margin: 0 auto;
+    max-width: 380px;
+  }
+  .opt {
+    appearance: none;
+    -webkit-appearance: none;
+    border: 1px solid rgba(239, 231, 213, .17);
+    border-radius: 0;
+    padding: 0;
+    margin: 0;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    cursor: pointer;
+    background: transparent;
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,.18);
+    transition: transform .12s ease, border-color .12s ease, outline-color .12s ease;
+    position: relative;
+    touch-action: manipulation;
+  }
+  .opt:hover { transform: translateY(-2px); border-color: rgba(239,231,213,.55); }
+  .opt:active { transform: translateY(0) scale(.985); }
+  .opt:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+  .opt.correct { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .opt.wrong { outline: 2px solid var(--red); outline-offset: 2px; animation: shake .3s ease; }
+  .opt.reveal { outline: 2px solid var(--gold); outline-offset: 2px; box-shadow: 0 0 0 4px rgba(200,163,92,.13); }
+  .opt.dim { opacity: .6; }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-4px); }
+    75% { transform: translateX(4px); }
+  }
+  .timer-row {
+    display: flex; align-items: center; gap: 12px;
+    margin-top: 18px;
+  }
+  .timer-label { font-size: 9px; letter-spacing: .2em; color: var(--muted); }
+  .timer-track {
+    flex: 1;
+    height: 3px;
+    background: rgba(239, 231, 213, .1);
+    overflow: hidden;
+  }
+  #timerFill {
+    width: 100%;
+    height: 100%;
+    background: var(--gold);
+    transition: width .08s linear, background .2s;
+  }
+  #timerFill.low { background: var(--red); }
+  #timerText {
+    width: 34px;
+    text-align: right;
+    color: var(--bone);
+    font-size: 11px;
+    letter-spacing: .04em;
+  }
+  .overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    background:
+      radial-gradient(620px 420px at 50% 22%, #1a1f29 0%, #10141b 58%, #0c1016 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 26px;
+    text-align: center;
+  }
+  .overlay.hidden { display: none; }
+  .overlay-inner { width: min(100%, 470px); }
+  .eyebrow {
+    color: var(--gold-dim);
+    font-size: 9px;
+    letter-spacing: .24em;
+    text-transform: uppercase;
+    margin-bottom: 18px;
+  }
+  h1 {
+    font-family: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+    font-size: clamp(48px, 9vw, 74px);
+    line-height: .98;
+    font-weight: 600;
+    letter-spacing: .015em;
+    margin: 0 0 13px;
+    color: var(--bone);
+    text-shadow: 0 2px 22px rgba(0,0,0,.55);
+  }
+  .title-en {
+    color: var(--gold);
+    font-size: 10px;
+    letter-spacing: .3em;
+    margin-bottom: 29px;
+  }
+  .lead {
+    color: #c9c0ad;
+    font: 400 13px/1.85 "PingFang SC", "Hiragino Sans GB", sans-serif;
+    margin: 0 0 18px;
+  }
+  .rules {
+    display: inline-flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px 15px;
+    color: var(--muted);
+    font-size: 10px;
+    letter-spacing: .08em;
+    margin-bottom: 27px;
+  }
+  .rules span { white-space: nowrap; }
+  .rules i { font-style: normal; color: var(--gold-dim); }
+  button.primary, button.secondary {
+    appearance: none;
+    border-radius: 0;
+    cursor: pointer;
+    font-family: ui-monospace, "SFMono-Regular", Menlo, monospace;
+    text-transform: uppercase;
+    letter-spacing: .18em;
+    font-size: 11px;
+    padding: 14px 26px;
+    transition: background .15s, color .15s, border-color .15s, transform .12s;
+  }
+  button.primary {
+    background: var(--gold);
+    color: #0c0e12;
+    border: 1px solid var(--gold);
+    font-weight: 700;
+  }
+  button.primary:hover { background: #d7b67a; border-color: #d7b67a; transform: translateY(-1px); }
+  button.secondary {
+    background: transparent;
+    color: var(--bone);
+    border: 1px solid rgba(239, 231, 213, .28);
+  }
+  button.secondary:hover { border-color: var(--gold); color: var(--gold); }
+  .fine {
+    margin-top: 19px;
+    color: #777367;
+    font-size: 9px;
+    line-height: 1.7;
+    letter-spacing: .04em;
+  }
+  .result-level {
+    font-family: "Songti SC", "STSong", Georgia, serif;
+    font-size: 26px;
+    letter-spacing: .08em;
+    color: var(--bone);
+    margin-bottom: 8px;
+  }
+  .result-level b { color: var(--gold); font-weight: 600; font-size: 40px; vertical-align: -3px; }
+  .result-stats {
+    color: var(--muted);
+    font: 400 13px/1.9 "PingFang SC", "Hiragino Sans GB", sans-serif;
+    margin-bottom: 26px;
+  }
+  .result-stats b { color: var(--bone); font-weight: 500; }
+  .result-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+  .result-actions button { min-width: 128px; }
+  #toast {
+    position: absolute;
+    left: 50%;
+    bottom: 24px;
+    transform: translateX(-50%) translateY(8px);
+    color: var(--gold);
+    font-size: 11px;
+    letter-spacing: .12em;
+    opacity: 0;
+    transition: opacity .2s, transform .2s;
+    z-index: 6;
+    pointer-events: none;
+    background: rgba(8,10,14,.9);
+    padding: 8px 12px;
+    border: 1px solid rgba(200,163,92,.3);
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  @media (max-width: 600px) {
+    body { padding: 0; align-items: stretch; }
+    #app { width: 100%; min-height: 100vh; border-left: 0; border-right: 0; display: flex; flex-direction: column; }
+    .game { flex: 1; display: flex; flex-direction: column; }
+    header { padding: 14px 16px; }
+    main.body { padding: 17px 16px 15px; flex: 1; }
+    .target-frame { width: 170px; }
+    .target-row { margin-bottom: 13px; }
+    #options { gap: 7px; }
+    .options-head, .target-head { font-size: 8px; }
+    .overlay { padding: 18px; }
+    .lead { font-size: 12px; }
+    .rules { font-size: 9px; gap: 7px 11px; }
+    .hud { gap: 9px; }
+    .brand em { display: none; }
+    .sound { padding: 5px 6px; font-size: 7px; }
+  }
+  @media (max-height: 760px) {
+    body { padding: 12px; }
+    .target-frame { width: 152px; }
+    main.body { padding: 13px 20px 12px; }
+    .target-row { margin-bottom: 10px; }
+    #options { max-width: 330px; gap: 8px; }
+    .timer-row { margin-top: 12px; }
+    h1 { font-size: clamp(42px, 14vh, 66px); }
+    .overlay { padding: 18px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="game" id="game">
+    <header>
+      <div class="brand"><b>COLOR SENSE</b><em>A DAILY EYE TEST</em></div>
+      <div class="hud">
+        <div class="level-box"><span>LV.</span><b id="levelNum">01</b></div>
+        <div class="lives" id="lives" aria-label="Remaining lives"></div>
+        <button class="sound" id="soundBtn" type="button" aria-label="Toggle sound">SOUND ON</button>
+      </div>
+    </header>
+    <main class="body">
+      <div class="target-head"><span>TARGET</span><b id="dailyLabel">DAILY</b></div>
+      <div class="target-row"><div class="target-frame"><div id="target"></div></div></div>
+      <div class="options-head"><span>FIND THE MATCH</span><b id="streakLabel">STREAK 0/6</b></div>
+      <div id="options"></div>
+      <div class="timer-row">
+        <span class="timer-label">TIME</span>
+        <div class="timer-track"><div id="timerFill"></div></div>
+        <span id="timerText">10s</span>
+      </div>
+    </main>
+  </div>
+
+  <div class="overlay" id="startOverlay">
+    <div class="overlay-inner">
+      <div class="eyebrow" id="dayLine">DAILY COLOR TEST</div>
+      <h1>Color Sense</h1>
+      <div class="title-en">A DAILY TEST OF YOUR EYE</div>
+      <p class="lead">Study the large swatch above.<br>Find the one small swatch that matches it exactly.</p>
+      <div class="rules">
+        <span><i>◆</i> 3 LIVES · MAX 5</span>
+        <span><i>◆</i> 6 CLEAN · +1 LIFE</span>
+        <span><i>◆</i> ONE DAILY SET</span>
+      </div>
+      <br>
+      <button class="primary" id="startBtn">START THE TEST</button>
+      <div class="fine">Trust your eye. No color picker. The differences get smaller as you go.</div>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="overOverlay">
+    <div class="overlay-inner">
+      <div class="eyebrow">RESULT</div>
+      <div class="result-level">REACHED LEVEL <b id="finalLevel">01</b></div>
+      <div class="result-stats">
+        CORRECT <b id="finalCorrect">0</b> · MISSES <b id="finalMisses">0</b><br>
+        TIME <b id="finalTime">0.0</b> s · BEST STREAK <b id="finalStreak">0</b>
+      </div>
+      <div class="result-actions">
+        <button class="primary" id="shareBtn">COPY RESULT</button>
+        <button class="secondary" id="againBtn">TRY AGAIN</button>
+      </div>
+      <div class="fine" id="overFine">Same daily set · Can you see it better?</div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+</div>
+
+<script>
+(() => {
+'use strict';
+const $ = (s) => document.querySelector(s);
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+
+// ----- date / daily seed -----
+const now = new Date();
+const pad = (n) => String(n).padStart(2, '0');
+const dayKey = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}`;
+const dayLabel = `${now.getFullYear()}.${pad(now.getMonth() + 1)}.${pad(now.getDate())}`;
+$('#dayLine').textContent = `DAILY COLOR TEST · ${dayLabel}`;
+$('#dailyLabel').textContent = `DAILY ${dayLabel}`;
+
+function hashCode(str) {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// ----- OKLab color math: generate perceptually controlled swatches -----
+function srgbToLin(v) {
+  v /= 255;
+  return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+}
+function linToSrgb(v) {
+  v = clamp(v, 0, 1);
+  return v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055;
+}
+function rgbToOklab(r, g, b) {
+  r = srgbToLin(r); g = srgbToLin(g); b = srgbToLin(b);
+  const l = 0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b;
+  const m = 0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b;
+  const s = 0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b;
+  const l_ = Math.cbrt(l), m_ = Math.cbrt(m), s_ = Math.cbrt(s);
+  return {
+    L: 0.2104542553 * l_ + 0.7936177850 * m_ - 0.0040720468 * s_,
+    a: 1.9779984951 * l_ - 2.4285922050 * m_ + 0.4505937099 * s_,
+    b: 0.0259040371 * l_ + 0.7827717662 * m_ - 0.8086757660 * s_
+  };
+}
+function oklabToRgb(L, a, b) {
+  const l_ = L + 0.3963377774 * a + 0.2158037573 * b;
+  const m_ = L - 0.1055613458 * a - 0.0638541728 * b;
+  const s_ = L - 0.0894841775 * a - 1.2914855480 * b;
+  const l = l_ * l_ * l_, m = m_ * m_ * m_, s = s_ * s_ * s_;
+  const r = 4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s;
+  const g = -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s;
+  const bl = -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s;
+  return [Math.round(linToSrgb(r) * 255), Math.round(linToSrgb(g) * 255), Math.round(linToSrgb(bl) * 255)];
+}
+function oklchToRgb(L, C, h) {
+  const rad = h * Math.PI / 180;
+  return oklabToRgb(L, C * Math.cos(rad), C * Math.sin(rad));
+}
+function css(rgb) { return `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`; }
+function key(rgb) { return rgb[0] + ',' + rgb[1] + ',' + rgb[2]; }
+function labDist(a, b) {
+  return Math.hypot(a.L - b.L, a.a - b.a, a.b - b.b);
+}
+
+// Museum-ish base hues: cinnabar, ochre, olive, malachite, celadon, indigo, violet, rose, earth.
+const BASE_HUES = [14, 33, 52, 78, 105, 142, 166, 190, 214, 238, 266, 292, 320, 344];
+
+function levelSpec(level) {
+  let n, time, delta;
+  if (level <= 3) { n = 3; time = 10; delta = 0.28 - (level - 1) * 0.02; }
+  else if (level <= 6) { n = 5; time = 10; delta = 0.23 - (level - 4) * 0.02; }
+  else if (level <= 9) { n = 10; time = 15; delta = 0.18 - (level - 7) * 0.015; }
+  else if (level <= 12) { n = 15; time = 18; delta = 0.14 - (level - 10) * 0.01; }
+  else if (level <= 16) { n = 20; time = 20; delta = 0.11 - (level - 13) * 0.0075; }
+  else { n = 20; time = 20; delta = Math.max(0.062, 0.08 - (level - 17) * 0.002); }
+  return { n, time, delta, cols: Math.min(5, n) };
+}
+
+function makePuzzle(level, attempt, avoidIndex) {
+  const spec = levelSpec(level);
+  const seed = (hashCode(dayKey) ^ Math.imul(level, 2654435761) ^ Math.imul(attempt + 1, 40503)) >>> 0;
+  const rng = mulberry32(seed);
+
+  // Target color: easy levels get purer, more saturated colors; harder levels move toward the muted mineral grays.
+  const pure = level <= 3 ? 0.085 : level <= 6 ? 0.045 : level <= 9 ? 0.020 : 0;
+  const hue = BASE_HUES[Math.floor(rng() * BASE_HUES.length)] + (rng() - 0.5) * 9;
+  const L = 0.60 + rng() * 0.13;
+  const C = clamp(0.045 + rng() * 0.065 + pure, 0, 0.20);
+  const targetRgb = oklchToRgb(L, C, hue);
+  const targetLab = rgbToOklab(targetRgb[0], targetRgb[1], targetRgb[2]);
+
+  const all = [{ rgb: targetRgb, target: true }];
+  const seen = new Set([key(targetRgb)]);
+  let guard = 0;
+  while (all.length < spec.n && guard++ < 400) {
+    const theta = rng() * Math.PI * 2;
+    const u = rng() * 2 - 1;
+    const r = Math.sqrt(Math.max(0, 1 - u * u));
+    const dist = spec.delta * (0.86 + rng() * 0.28);
+    // more movement in chroma than lightness, so high levels are about hue/tint
+    const dL = u * dist * 0.62;
+    const da = Math.cos(theta) * r * dist * 0.78;
+    const db = Math.sin(theta) * r * dist * 0.78;
+    const L2 = clamp(targetLab.L + dL, 0.28, 0.9);
+    const candRgb = oklabToRgb(L2, targetLab.a + da, targetLab.b + db);
+    const candKey = key(candRgb);
+    if (seen.has(candKey)) continue;
+    const candLab = rgbToOklab(candRgb[0], candRgb[1], candRgb[2]);
+    if (labDist(candLab, targetLab) < spec.delta * 0.72) continue;
+    seen.add(candKey);
+    all.push({ rgb: candRgb, target: false });
+  }
+  // safety: if clipping made generation fail, fill with slightly darker/lighter variants
+  let fallback = 1;
+  while (all.length < spec.n) {
+    const L2 = clamp(L - fallback * 0.025, 0.25, 0.9);
+    const rgb = oklchToRgb(L2, C, hue + fallback * 3);
+    fallback++;
+    const k = key(rgb);
+    if (!seen.has(k)) { seen.add(k); all.push({ rgb, target: false }); }
+  }
+  // shuffle
+  for (let i = all.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [all[i], all[j]] = [all[j], all[i]];
+  }
+  let correctIndex = all.findIndex(x => x.target);
+  // Never leave the answer in the same slot as the previous puzzle.
+  if (all.length > 1 && correctIndex === avoidIndex) {
+    let other = correctIndex;
+    while (other === correctIndex) other = Math.floor(rng() * all.length);
+    [all[correctIndex], all[other]] = [all[other], all[correctIndex]];
+    correctIndex = other;
+  }
+  return { spec, options: all.map(x => x.rgb), correctIndex };
+}
+
+// ----- game state -----
+const MAX_LIVES = 5;
+const STREAK_GOAL = 6;
+const G = {
+  level: 1,
+  lives: 3,
+  correct: 0,
+  misses: 0,
+  streak: 0,
+  bestStreak: 0,
+  time: 0,
+  timeMax: 10,
+  elapsed: 0,
+  phase: 'start',
+  attempt: 0,
+  correctIndex: -1,
+  lastCorrectIndex: -1,
+  options: [],
+  last: performance.now()
+};
+const el = {
+  level: $('#levelNum'), lives: $('#lives'), target: $('#target'), options: $('#options'),
+  timerFill: $('#timerFill'), timerText: $('#timerText'),
+  start: $('#startOverlay'), over: $('#overOverlay'), toast: $('#toast'), sound: $('#soundBtn'),
+  streak: $('#streakLabel')
+};
+
+// ----- small WebAudio feedback, no audio files -----
+let soundOn = true;
+let audioCtx = null;
+function ensureAudio() {
+  if (!soundOn) return null;
+  try {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      audioCtx = new AC();
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    return audioCtx;
+  } catch (e) { return null; }
+}
+function tone(freq, dur, type, gain, delay, endFreq) {
+  const ac = ensureAudio();
+  if (!ac) return;
+  try {
+    const t0 = ac.currentTime + (delay || 0);
+    const o = ac.createOscillator();
+    const g = ac.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, t0);
+    if (endFreq) o.frequency.exponentialRampToValueAtTime(endFreq, t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(gain, t0 + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(ac.destination);
+    o.start(t0); o.stop(t0 + dur + 0.02);
+  } catch (e) {}
+}
+function sfxClick() { tone(620, 0.045, 'sine', 0.018); }
+function sfxCorrect() { tone(660, 0.09, 'sine', 0.032); tone(990, 0.14, 'sine', 0.027, 0.085); }
+function sfxWrong() { tone(190, 0.18, 'triangle', 0.03, 0, 120); }
+function sfxTimeout() { tone(150, 0.28, 'sine', 0.027, 0, 90); }
+function sfxBonus() { tone(660, 0.08, 'sine', 0.028); tone(880, 0.08, 'sine', 0.028, 0.08); tone(1320, 0.15, 'sine', 0.024, 0.16); }
+function drawSound() {
+  el.sound.textContent = soundOn ? 'SOUND ON' : 'SOUND OFF';
+  el.sound.classList.toggle('off', !soundOn);
+}
+el.sound.addEventListener('click', (e) => {
+  e.stopPropagation();
+  soundOn = !soundOn;
+  drawSound();
+  if (soundOn) { ensureAudio(); sfxClick(); }
+});
+
+function drawLives() {
+  el.lives.innerHTML = '';
+  const total = Math.max(3, G.lives);
+  for (let i = 0; i < total; i++) {
+    const d = document.createElement('span');
+    d.className = 'life' + (i >= G.lives ? ' lost' : '');
+    el.lives.appendChild(d);
+  }
+}
+
+function updateStreak() {
+  el.streak.textContent = `STREAK ${G.streak}/${STREAK_GOAL}`;
+}
+
+function updateTimer() {
+  const pct = clamp(G.time / G.timeMax, 0, 1) * 100;
+  el.timerFill.style.width = pct + '%';
+  el.timerFill.classList.toggle('low', G.time <= Math.min(3, G.timeMax * 0.28));
+  el.timerText.textContent = Math.max(0, Math.ceil(G.time)) + 's';
+}
+
+let toastTimer = 0;
+function toast(msg) {
+  el.toast.textContent = msg;
+  el.toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.toast.classList.remove('show'), 1700);
+}
+
+function buildLevel() {
+  const p = makePuzzle(G.level, G.attempt, G.lastCorrectIndex);
+  G.spec = p.spec;
+  G.options = p.options;
+  G.correctIndex = p.correctIndex;
+  G.lastCorrectIndex = p.correctIndex;
+  G.time = p.spec.time;
+  G.timeMax = p.spec.time;
+  G.phase = 'playing';
+
+  el.level.textContent = pad(G.level);
+  el.target.style.backgroundColor = css(p.options[p.correctIndex]);
+  el.options.innerHTML = '';
+  el.options.style.setProperty('--cols', p.spec.cols);
+  p.options.forEach((rgb, i) => {
+    const b = document.createElement('button');
+    b.className = 'opt';
+    b.type = 'button';
+    b.style.backgroundColor = css(rgb);
+    b.setAttribute('aria-label', `Swatch ${i + 1}`);
+    b.addEventListener('click', () => choose(i));
+    el.options.appendChild(b);
+  });
+  updateTimer();
+}
+
+function markCorrect() {
+  const opts = el.options.children;
+  if (opts[G.correctIndex]) opts[G.correctIndex].classList.add('correct');
+}
+function markWrong(clicked) {
+  const opts = el.options.children;
+  if (opts[clicked]) opts[clicked].classList.add('wrong');
+  if (opts[G.correctIndex]) opts[G.correctIndex].classList.add('reveal');
+}
+
+function choose(i) {
+  if (G.phase !== 'playing') return;
+  if (i === G.correctIndex) {
+    G.correct++;
+    G.streak++;
+    G.bestStreak = Math.max(G.bestStreak, G.streak);
+    G.phase = 'reveal';
+    sfxCorrect();
+    if (G.streak >= STREAK_GOAL) {
+      if (G.lives < MAX_LIVES) {
+        G.lives++;
+        drawLives();
+        toast('6 CLEAN IN A ROW · +1 LIFE');
+        setTimeout(sfxBonus, 130);
+      } else {
+        toast('6 CLEAN IN A ROW · LIVES FULL');
+        setTimeout(sfxBonus, 130);
+      }
+      G.streak = 0;
+    }
+    updateStreak();
+    markCorrect();
+    G.time = Math.max(0, G.time);
+    setTimeout(() => {
+      if (G.phase !== 'reveal') return;
+      G.level++;
+      G.attempt = 0;
+      buildLevel();
+    }, 380);
+  } else {
+    G.misses++;
+    G.lives--;
+    G.streak = 0;
+    G.phase = 'reveal';
+    sfxWrong();
+    updateStreak();
+    markWrong(i);
+    drawLives();
+    G.attempt++;
+    if (G.lives <= 0) {
+      setTimeout(() => { if (G.phase === 'reveal') gameOver(); }, 820);
+    } else {
+      setTimeout(() => { if (G.phase === 'reveal') buildLevel(); }, 1050);
+    }
+  }
+}
+
+function timeUp() {
+  if (G.phase !== 'playing') return;
+  G.misses++;
+  G.lives--;
+  G.streak = 0;
+  G.phase = 'reveal';
+  sfxTimeout();
+  updateStreak();
+  G.attempt++;
+  markCorrect();
+  drawLives();
+  if (G.lives <= 0) {
+    setTimeout(() => { if (G.phase === 'reveal') gameOver(); }, 820);
+  } else {
+    setTimeout(() => { if (G.phase === 'reveal') buildLevel(); }, 1050);
+  }
+}
+
+function gameOver() {
+  G.phase = 'over';
+  $('#finalLevel').textContent = pad(G.level);
+  $('#finalCorrect').textContent = G.correct;
+  $('#finalMisses').textContent = G.misses;
+  $('#finalTime').textContent = G.elapsed.toFixed(1);
+  $('#finalStreak').textContent = G.bestStreak;
+  $('#overFine').textContent = `Same daily set · ${dayLabel} · Can you see it better?`;
+  el.over.classList.remove('hidden');
+}
+
+function startGame() {
+  G.level = 1;
+  G.lives = 3;
+  G.correct = 0;
+  G.misses = 0;
+  G.streak = 0;
+  G.bestStreak = 0;
+  G.elapsed = 0;
+  G.attempt = 0;
+  G.lastCorrectIndex = -1;
+  G.last = performance.now();
+  el.start.classList.add('hidden');
+  el.over.classList.add('hidden');
+  el.toast.classList.remove('show');
+  ensureAudio();
+  drawLives();
+  updateStreak();
+  buildLevel();
+}
+
+function shareText() {
+  return `Color Sense ${dayLabel}\nI reached level ${G.level}: ${G.correct} correct, ${G.misses} misses.\nBest streak: ${G.bestStreak}.\nPlay: https://yushihu.top/colorsense\nCan you beat my eyes?\n#ColorSense`;
+}
+async function copyResult() {
+  const text = shareText();
+  let ok = false;
+  try {
+    if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); ok = true; }
+  } catch (e) {}
+  if (!ok) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+    } catch (e) {}
+  }
+  toast(ok ? 'Result copied' : 'Copy failed, please screenshot');
+}
+
+function tick(t) {
+  const dt = Math.min(0.05, Math.max(0, (t - G.last) / 1000));
+  G.last = t;
+  if (G.phase === 'playing') {
+    G.time -= dt;
+    G.elapsed += dt;
+    if (G.time <= 0) { G.time = 0; updateTimer(); timeUp(); }
+    else updateTimer();
+  }
+  requestAnimationFrame(tick);
+}
+
+$('#startBtn').addEventListener('click', () => { startGame(); sfxClick(); });
+$('#againBtn').addEventListener('click', () => { startGame(); sfxClick(); });
+$('#shareBtn').addEventListener('click', copyResult);
+
+// Debug surface for automated checks (no answer key exposed).
+window.__colorSense = {
+  get level() { return G.level; },
+  get lives() { return G.lives; },
+  get phase() { return G.phase; },
+  get correct() { return G.correct; },
+  get misses() { return G.misses; },
+  get streak() { return G.streak; },
+  get bestStreak() { return G.bestStreak; },
+  get time() { return G.time; },
+  start: startGame
+};
+
+drawLives();
+drawSound();
+updateStreak();
+if (/autostart=1/.test(location.search)) startGame();
+requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
